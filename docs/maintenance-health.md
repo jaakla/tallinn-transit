@@ -180,7 +180,7 @@ ja `sources.elron` sisaldavad `status`, `timestamp`, `ageSeconds`, `upstreamErro
 ajatempel ja vanus `null`. Külm cache annab `unavailable`; seire ei mõtle
 varasemat edukat seisu välja. Andmed värskenevad kasutaja GPS-päringutega.
 Kui liiklust pole üle 60 s, võib data-health näidata vananenud viimast seisu,
-kuigi Worker on töökorras. Monitor ise ei soojenda cache'i ega diagnoosi
+kuigi Worker on töökorras. See otspunkt ei soojenda cache'i ega diagnoosi
 algallikat uue päringuga. See on teadlikult viimase teadaoleva seisu kontroll.
 
 Andmete piirid on `fresh` kuni 60 s, `stale` üle 60 kuni 180 s ning
@@ -203,21 +203,40 @@ Workeri sidumise või Cache API sisemine viga annab `worker_internal_error`
 logi. `wrangler.jsonc` lubab rakenduse logid, kuid mitte automaatsed invocation-logid;
 otsingutekste, kasutaja asukohti ega upstream'i vastuse sisu ei logita.
 
-### Kahe Better Stacki monitori loomine või uuendamine
+### Kolme Better Stacki monitori loomine või uuendamine
 
-Seadistus: `monitoring/betterstack.json`. Vaikimisi mõlemale:
+Seadistus: `monitoring/betterstack.json`. Kõik on HTTP staatuse monitorid:
 
-- kontroll iga 180 s Euroopa piirkonnast, päringu timeout 10 s;
+| Monitor | Otspunkt | Meetod | Intervall | Timeout |
+| --- | --- | --- | --- | --- |
+| Tallinn liigub – Worker | `/health/live` | GET (vaikimisi) | 180 s | 10 s |
+| Tallinn liigub – GPS Tallinn | `/vehicles` | GET | 300 s | 15 s |
+| Tallinn liigub – GPS Elron | `/trains` | GET | 300 s | 15 s |
+
+GPS-päringud käivitavad vajadusel andmete laadimise. Passiivset `/health/data`
+otspunkti enam eraldi staatusemonitorina ei kasutata: nõudluspõhine cache võib
+ilma kasutajateta vananeda, kuigi uus päring toimiks. `/health/data` jääb
+diagnostikaks alles ja Workeri `/health/live` seadistus ei muutu.
+Kehtiv tühi andmevoog on edukas vastus. Kuni 180 s vanune fallback võib veel
+anda HTTP 200; aegunud või puuduvad andmed annavad 503. Seega ei tõenda HTTP 200
+alati `fresh` olekut ega sõidukite olemasolu. Workeri andmevigade käsitlust ei muudeta.
+Viie minuti kontrollid teevad tavagraafikus kummalegi otspunktile 288 päringut
+ööpäevas; veakinnitused võivad päringuid lisada. Need võivad uuendada ka algallika
+andmeid ajal, mil rakendusel pole kasutajaid.
+
+Kõigile kolmele:
+
+- kontroll Euroopa piirkonnast;
 - `confirmation_period: 300` ja `recovery_period: 180`;
 - e-post sisse, kõned, SMS, push ja critical alert välja;
 - `policy_id: null`, `team_wait: null`, monitor jääb aktiivseks.
 
-Viie minuti confirmation algab esimesest täheldatud veast; 180 s kontrollisammu
+Viie minuti confirmation algab esimesest täheldatud veast; 180/300 s kontrollisammu
 tõttu pole tegelik tuvastusaeg täpselt viis minutit. Soovi korral vali kontol
 toetatud sagedasem kontroll. Recovery nõuab taastunud seisu kinnitamist.
 E-posti teavitused töötavad ka öösel, kuid äratavaid kanaleid ei kasutata
-kummalgi monitoril ühelgi kellaajal. Varasemale eskalatsioonipoliitikale jäämine
-võiks kanalisätted tühistada, seetõttu eemaldab seadistus nende kahe monitori
+ühelgi monitoril ühelgi kellaajal. Varasemale eskalatsioonipoliitikale jäämine
+võiks kanalisätted tühistada, seetõttu eemaldab seadistus nende kolme monitori
 `policy_id` väärtuse. Teisi monitore, poliitikaid ja heartbeat'e ei muudeta.
 Öist maintenance-akent ei seata: kontrollid ja intsidentide ajalugu säilivad.
 
@@ -229,16 +248,30 @@ python3 scripts/betterstack-monitoring.py plan
 python3 scripts/betterstack-monitoring.py apply
 ```
 
-`plan` ei vaja tokenit ega tee võrgupäringuid. `apply` loeb kõik monitoride
-lehed, leiab sama URL-i ja tiimi monitorid ning uuendab need PATCH-iga;
-puuduvad loob POST-iga. Olemasolevaid monitore ei kustutata ja nende ajalugu
-säilib. Sama URL-i mitme vaste korral peatub käsk, et vale monitori mitte muuta.
-Pärast käivitamist kontrolli Better Stackis mõlema monitori kanaleid ja perioode.
+`plan` näitab ainult soovitud seadistust: see ei vaja tokenit ega tee võrgupäringuid.
+`apply` loeb kõik monitoride lehed ja kontrollib enne esimest kirjutust kõiki
+vasteid valitud tiimis. Vasteks on soovitud URL või täpne seadistatud nimi;
+Tallinna GPS-monitori puhul ka vana `/health/data` URL. Vana monitor muudetakse
+PATCH-iga `/vehicles` monitoriks, säilitades ID ja intsidentide ajaloo. Kui URL on
+juba käsitsi muudetud, uuendatakse sama monitori. Puuduvad monitorid luuakse POST-iga.
 
-Enne monitoride aktiveerimist avalda uus Worker (`npm run worker:deploy`),
-käivita mõlemad GPS-päringud (`/vehicles`, `/trains`) ning kontrolli
-`/health/live` ja `/health/data`. Seejärel avalda kasutajaliides tavapärase
-Pagesi töövooga. Kohalik test või `plan` ei avalda midagi.
+Mitme vaste korral (ka vana ja uue URL-i samaaegsel olemasolul), korduva
+seadistuse või mitmele seadistusele vastava sama ID korral peatub käsk enne
+kirjutamist. Vaata konflikt Better Stackis üle; skript ei kustuta ega peata
+üleliigseid monitore automaatselt. Seadistus ja olemasolevad nimed/URL-id peavad
+olema tuvastatavad: kui nii nimi kui ka URL on tundmatuseni muudetud, ei saa
+skript nende varasemat identiteeti taastada. Käivita ainult üks `apply` korraga;
+eelkontroll ei ole API tehing ja API vea järel võib osa uuendusi olla tehtud.
+Korduskäivitus kasutab juba loodud või uuendatud monitore.
+
+Pärast eraldi lubatud rakendamist kontrolli Better Stackis kõigi kolme monitori
+kanaleid ja perioode. See seadistuse muudatus ei vaja Workeri ega kasutajaliidese
+avaldamist. PR, kohalik test ja `plan` ei muuda aktiivseid monitore; selleks on
+vaja eraldi `apply` käivitust. Testid kasutavad ainult API testkoopiat:
+
+```sh
+python3 -m unittest discover -s tests -p 'test_betterstack_monitoring.py'
+```
 
 Seadistuse alus: Better Stacki [monitoride loomise API](https://betterstack.com/docs/uptime/api/create-a-new-monitor/),
 [uuendamise API](https://betterstack.com/docs/uptime/api/update-an-existing-monitor/)
@@ -247,11 +280,14 @@ ja [monitoride väljad](https://betterstack.com/docs/uptime/api/list-all-existin
 ### Hommikune koondraport
 
 `.github/workflows/maintenance-incidents.yml` koostab iga päev kell 09.20
-(`Europe/Tallinn`) mõlema monitori hetkeoleku ja viimase 24 tunni intsidentide
+(`Europe/Tallinn`) kõigi kolme monitori hetkeoleku ja viimase 24 tunni intsidentide
 raporti. Ka varem alanud lahtised ja selle perioodi jooksul taastunud intsidendid
 kaasatakse. Raport loeb Better Stacki ajalugu; see ei ava, sulge ega kustuta
 intsidente. Koondfail jääb 90 päevaks Actionsi artefaktiks ning saadetakse
 e-postiga SMTP STARTTLS-i kaudu. Töö vajab ainult Pythoni standardteeki.
+Raport nõuab iga seadistatud URL-i kohta täpselt ühte monitori valitud tiimis;
+puuduv või korduv monitor annab vea. Seetõttu tuleb pärast selle konfiguratsiooni
+ühendamist monitorid eraldi rakendada, enne kui uus koondraport saab õnnestuda.
 
 Lisa repositooriumi Actionsi secrets:
 
