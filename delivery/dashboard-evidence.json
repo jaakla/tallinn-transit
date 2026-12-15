@@ -209,23 +209,23 @@
           "source_url": "https://download.bbbike.org/osm/bbbike/Tallinn/Tallinn.osm.pbf",
           "access": {
             "method": "https",
-            "retrieved_at": "2026-10-28T21:35:19.543345+00:00",
+            "retrieved_at": "2026-12-15T17:12:10.358931+00:00",
             "request_spec": "Tallinna BBBike PBF-i tervikväljavõte; kohalik lõige bbox 24.44,59.27,25.05,59.58",
             "file": {
               "name": "tallinn-walk.osm.pbf",
               "format": "OSM PBF",
-              "size_bytes": 23767559
+              "size_bytes": 23975177
             }
           },
           "version": {
-            "identifier": "57150708d5cb2b3157ab037019ea2c866127d7aedc5c6e920d762995d8442710",
-            "published_at": "Sat, 24 Oct 2026 16:34:18 GMT"
+            "identifier": "6c0a56c51273f20dd8bdd93942e7713b8d758b5980189917f0a7d6a5bd15d3da",
+            "published_at": "Sat, 12 Dec 2026 16:27:28 GMT"
           },
           "pin": {
             "class": "local_snapshot",
             "path": "data/source/tallinn-walk.osm.pbf",
-            "sha256": "sha256:57150708d5cb2b3157ab037019ea2c866127d7aedc5c6e920d762995d8442710",
-            "captured_at": "2026-10-28T21:35:19.543345+00:00"
+            "sha256": "sha256:6c0a56c51273f20dd8bdd93942e7713b8d758b5980189917f0a7d6a5bd15d3da",
+            "captured_at": "2026-12-15T17:12:10.358931+00:00"
           },
           "selection": {
             "bbox": [
@@ -515,10 +515,10 @@
       ]
     },
     "analytical_outputs": {
-      "stops": "sha256:8d180a67f614c56ebb15ac0ce3956f78245c3d0d5eb11d821aae01872b6eb86a",
+      "stops": "sha256:a375cb57ed031d071a602bf04d52be62b789e5dac5beb0e16b49ba86faff4ab4",
       "routes": "sha256:1bed0330dbcfe634b009154be7c8c7e386de7bf532697fb6911e9d962a01c88a",
       "stations": "sha256:3a91da02685826a02475a5759648ab2cd23e5117a2567bd3f11584436cf1eafc"
     }
   },
-  "view_sha256": "sha256:f6bd2d81d25f2153321ccfdf6cd2167b596e665e957d73c4da3df7b580503330"
+  "view_sha256": "sha256:8bc8d0c50b6f15f74e6c7d4c05081b6b86b743b806ead5a3806a10b3d6adaa39"
 }

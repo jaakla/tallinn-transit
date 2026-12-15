@@ -3,7 +3,7 @@ schema: openmapstack-findings/v1
 project_id: tallinn-transit
 question: Loo Tallinna ühistranspordi kaart ja uksest ukseni reisiplaneerija koos
   aadressiotsingu, sõidukite asukohtade, päris jalgsimarsruutide ning võrguta kasutamisega.
-run_id: run-20261220-055315
+run_id: run-20261220-060945
 scope: Tallinna linnatranspordi, Elroni ja OSM-i fikseeritud andmepakett
 validation:
   status: warning
@@ -35,7 +35,7 @@ validation:
   - id: walking_network
     status: passed
 validation_report: validation/latest-report.json
-context_sha256: sha256:b5f066eb909833e3573d41764856eb9e744a938a7784d76c863e7c58a565cded
+context_sha256: sha256:8c2939ad77ca70b5282c5e409afda748da612ac607cbd9b3a9107cc28035a815
 assumptions:
 - id: A1
   statement: Sama peatuse lähestikku paiknevad platvormid koondatakse kuni 400 m vahedega.
@@ -129,7 +129,7 @@ findings:
   - stations
   - routes
 - id: transfers
-  statement: Ümberistumiste võrk sisaldab 10410 suunatud OSM-i jalgsimarsruuti pikkusega
+  statement: Ümberistumiste võrk sisaldab 10416 suunatud OSM-i jalgsimarsruuti pikkusega
     kuni 600 meetrit, mõõdetuna EPSG:3301 süsteemis.
   evidence:
   - stops
@@ -154,7 +154,7 @@ evidence:
       crs: EPSG:4326
     files:
     - path: data/derived/stops.geojson
-      sha256: sha256:8d180a67f614c56ebb15ac0ce3956f78245c3d0d5eb11d821aae01872b6eb86a
+      sha256: sha256:a375cb57ed031d071a602bf04d52be62b789e5dac5beb0e16b49ba86faff4ab4
   stations:
     definition:
       path: data/derived/stations.geojson
@@ -178,7 +178,7 @@ evidence:
 
 Loo Tallinna ühistranspordi kaart ja uksest ukseni reisiplaneerija koos aadressiotsingu, sõidukite asukohtade, päris jalgsimarsruutide ning võrguta kasutamisega.
 
-Scope: Tallinna linnatranspordi, Elroni ja OSM-i fikseeritud andmepakett. Run: `run-20261220-055315`. Validation: **warning**.
+Scope: Tallinna linnatranspordi, Elroni ja OSM-i fikseeritud andmepakett. Run: `run-20261220-060945`. Validation: **warning**.
 
 ## network
 
@@ -192,7 +192,7 @@ Evidence:
 
 ## transfers
 
-Ümberistumiste võrk sisaldab 10410 suunatud OSM-i jalgsimarsruuti pikkusega kuni 600 meetrit, mõõdetuna EPSG:3301 süsteemis.
+Ümberistumiste võrk sisaldab 10416 suunatud OSM-i jalgsimarsruuti pikkusega kuni 600 meetrit, mõõdetuna EPSG:3301 süsteemis.
 
 Evidence:
 

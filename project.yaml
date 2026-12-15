@@ -1,14 +1,14 @@
 schema: openmapstack-project/v1
 runs:
   latest:
-    id: run-20261220-055315
-    started_at: '2026-12-20T05:53:15.902635+00:00'
-    completed_at: '2026-12-20T05:53:53.787267+00:00'
+    id: run-20261220-060945
+    started_at: '2026-12-20T06:09:45.710740+00:00'
+    completed_at: '2026-12-20T06:10:22.809597+00:00'
     status: warning
-    inputs_hash: sha256:85a396931d081acd19179b1aa5ab14860c2324b117376f7348607856d33c5324
-    outputs_hash: sha256:b3b02ef7abfdb1c74eee3dc9252e08946e6c01ec84823aad24e844d3e8168e56
+    inputs_hash: sha256:ffcea104b942206852bc5cabd689253ead7e111502a27832aae8880f40b24563
+    outputs_hash: sha256:0d4b43e44cf4a6aa87c6e2dbc418ca8acac6d9f033f87668e164b3cebba581e2
     record:
-      path: runs/run-20261220-055315.json
+      path: runs/run-20261220-060945.json
     validation_report:
       path: validation/latest-report.json
 delivery:
@@ -29,7 +29,7 @@ project:
   question: Loo Tallinna ühistranspordi kaart ja uksest ukseni reisiplaneerija koos aadressiotsingu, sõidukite
     asukohtade, päris jalgsimarsruutide ning võrguta kasutamisega.
   created_at: '2026-10-28T20:57:21.105924+00:00'
-  updated_at: '2026-12-20T05:53:53.787267+00:00'
+  updated_at: '2026-12-20T06:10:22.809597+00:00'
   status: warning
   aoi:
     bbox:
@@ -225,20 +225,20 @@ sources:
     source_url: https://download.bbbike.org/osm/bbbike/Tallinn/Tallinn.osm.pbf
     access:
       method: https
-      retrieved_at: '2026-10-28T21:35:19.543345+00:00'
+      retrieved_at: '2026-12-15T17:12:10.358931+00:00'
       request_spec: Tallinna BBBike PBF-i tervikväljavõte; kohalik lõige bbox 24.44,59.27,25.05,59.58
       file:
         name: tallinn-walk.osm.pbf
         format: OSM PBF
-        size_bytes: 23767559
+        size_bytes: 23975177
     version:
-      identifier: 57150708d5cb2b3157ab037019ea2c866127d7aedc5c6e920d762995d8442710
-      published_at: Sat, 24 Oct 2026 16:34:18 GMT
+      identifier: 6c0a56c51273f20dd8bdd93942e7713b8d758b5980189917f0a7d6a5bd15d3da
+      published_at: Sat, 12 Dec 2026 16:27:28 GMT
     pin:
       class: local_snapshot
       path: data/source/tallinn-walk.osm.pbf
-      sha256: sha256:57150708d5cb2b3157ab037019ea2c866127d7aedc5c6e920d762995d8442710
-      captured_at: '2026-10-28T21:35:19.543345+00:00'
+      sha256: sha256:6c0a56c51273f20dd8bdd93942e7713b8d758b5980189917f0a7d6a5bd15d3da
+      captured_at: '2026-12-15T17:12:10.358931+00:00'
     selection:
       bbox:
       - 24.44
