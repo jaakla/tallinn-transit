@@ -3,7 +3,7 @@ schema: openmapstack-findings/v1
 project_id: tallinn-transit
 question: Loo Tallinna ühistranspordi kaart ja uksest ukseni reisiplaneerija koos
   aadressiotsingu, sõidukite asukohtade, päris jalgsimarsruutide ning võrguta kasutamisega.
-run_id: run-20261220-085341
+run_id: run-20261220-100056
 scope: Tallinna linnatranspordi, Elroni ja OSM-i fikseeritud andmepakett
 validation:
   status: warning
@@ -35,7 +35,7 @@ validation:
   - id: walking_network
     status: passed
 validation_report: validation/latest-report.json
-context_sha256: sha256:572b011d777dd214fd8c2dac8645872dd60d06a3cc4377af9723f51a352d7722
+context_sha256: sha256:0e42193ad4b81586fdacb70bc3f57df7446d3339dbbda58c20636a592b6e5bd5
 assumptions:
 - id: A1
   statement: Sama peatuse lähestikku paiknevad platvormid koondatakse kuni 400 m vahedega.
@@ -122,14 +122,14 @@ warnings:
     ja jalgsivõrgu uuendamiseta.
 findings:
 - id: network
-  statement: Andmepakett sisaldab 104 liini, 534 koondatud peatust, 1170 platvormi
-    ja 21549 sõiduplaanireisi. Teenindus sõltub valitud kuupäevast.
+  statement: Andmepakett sisaldab 104 liini, 534 koondatud peatust, 1173 platvormi
+    ja 21560 sõiduplaanireisi. Teenindus sõltub valitud kuupäevast.
   evidence:
   - stops
   - stations
   - routes
 - id: transfers
-  statement: Ümberistumiste võrk sisaldab 10422 suunatud OSM-i jalgsimarsruuti pikkusega
+  statement: Ümberistumiste võrk sisaldab 10482 suunatud OSM-i jalgsimarsruuti pikkusega
     kuni 600 meetrit, mõõdetuna EPSG:3301 süsteemis.
   evidence:
   - stops
@@ -154,7 +154,7 @@ evidence:
       crs: EPSG:4326
     files:
     - path: data/derived/stops.geojson
-      sha256: sha256:71b92933570c326b8bab71d49a4d160f928880d7a7c79bd6c83d8196a099ce2d
+      sha256: sha256:9af4ccc2820b3b1d37252c8cd0ad30f81d0694a192ec731b679ee5b5039b27a9
   stations:
     definition:
       path: data/derived/stations.geojson
@@ -163,7 +163,7 @@ evidence:
       crs: EPSG:4326
     files:
     - path: data/derived/stations.geojson
-      sha256: sha256:3a91da02685826a02475a5759648ab2cd23e5117a2567bd3f11584436cf1eafc
+      sha256: sha256:cc22cb7f00abb1fedce15d9e3c641e3066a536b91152aac2be723571fa119c4c
   routes:
     definition:
       path: data/derived/routes.geojson
@@ -172,17 +172,17 @@ evidence:
       crs: EPSG:4326
     files:
     - path: data/derived/routes.geojson
-      sha256: sha256:1bed0330dbcfe634b009154be7c8c7e386de7bf532697fb6911e9d962a01c88a
+      sha256: sha256:7a7ba46e97298bcf69c948a96d4396caa31aad94a910db37d9be59129c185e96
 ---
 # Findings
 
 Loo Tallinna ühistranspordi kaart ja uksest ukseni reisiplaneerija koos aadressiotsingu, sõidukite asukohtade, päris jalgsimarsruutide ning võrguta kasutamisega.
 
-Scope: Tallinna linnatranspordi, Elroni ja OSM-i fikseeritud andmepakett. Run: `run-20261220-085341`. Validation: **warning**.
+Scope: Tallinna linnatranspordi, Elroni ja OSM-i fikseeritud andmepakett. Run: `run-20261220-100056`. Validation: **warning**.
 
 ## network
 
-Andmepakett sisaldab 104 liini, 534 koondatud peatust, 1170 platvormi ja 21549 sõiduplaanireisi. Teenindus sõltub valitud kuupäevast.
+Andmepakett sisaldab 104 liini, 534 koondatud peatust, 1173 platvormi ja 21560 sõiduplaanireisi. Teenindus sõltub valitud kuupäevast.
 
 Evidence:
 
@@ -192,7 +192,7 @@ Evidence:
 
 ## transfers
 
-Ümberistumiste võrk sisaldab 10422 suunatud OSM-i jalgsimarsruuti pikkusega kuni 600 meetrit, mõõdetuna EPSG:3301 süsteemis.
+Ümberistumiste võrk sisaldab 10482 suunatud OSM-i jalgsimarsruuti pikkusega kuni 600 meetrit, mõõdetuna EPSG:3301 süsteemis.
 
 Evidence:
 

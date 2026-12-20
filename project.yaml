@@ -1,14 +1,14 @@
 schema: openmapstack-project/v1
 runs:
   latest:
-    id: run-20261220-085341
-    started_at: '2026-12-20T08:53:41.676655+00:00'
-    completed_at: '2026-12-20T08:54:20.706720+00:00'
+    id: run-20261220-100056
+    started_at: '2026-12-20T10:00:56.129410+00:00'
+    completed_at: '2026-12-20T10:01:33.471194+00:00'
     status: warning
-    inputs_hash: sha256:cff8717e5500b9e0551bc5d0d4a4cae9fd47723fb3a894781060b2f5550327d6
-    outputs_hash: sha256:105398279ff29c4dea904675bc6586b72ad7320c17ce80c33806039425e76367
+    inputs_hash: sha256:5fc6b8110b5cca25ff45f4722b1f0b22b73ce99e4cad8d053ed81fc236bc1ec9
+    outputs_hash: sha256:8e9c1274176d23a5400adc1dff4673b80a3472dc275dc04b984367233a908ed7
     record:
-      path: runs/run-20261220-085341.json
+      path: runs/run-20261220-100056.json
     validation_report:
       path: validation/latest-report.json
 delivery:
@@ -29,7 +29,7 @@ project:
   question: Loo Tallinna ühistranspordi kaart ja uksest ukseni reisiplaneerija koos aadressiotsingu, sõidukite
     asukohtade, päris jalgsimarsruutide ning võrguta kasutamisega.
   created_at: '2026-10-28T20:57:21.105924+00:00'
-  updated_at: '2026-12-20T08:54:20.706720+00:00'
+  updated_at: '2026-12-20T10:01:33.471194+00:00'
   status: warning
   aoi:
     bbox:
@@ -96,19 +96,19 @@ sources:
     source_url: https://transport.tallinn.ee/data/gtfs.zip
     access:
       method: https
-      retrieved_at: '2026-11-24T11:24:23.610329+00:00'
+      retrieved_at: '2026-12-20T10:00:55.461260+00:00'
       file:
         name: gtfs.zip
         format: zip
-        size_bytes: 2639890
+        size_bytes: 2645993
       request_spec: https://transport.tallinn.ee/data/gtfs.zip?download=1
     version:
-      identifier: 86bcd13585ac18e63e10347c23945dacd7ba5f1df1e1ca05322629620023e52f
+      identifier: 78033486b3586182377c6b2ba8390192e2df33999d0671479f777c7aeb67a4fe
     pin:
       class: local_snapshot
       path: data/source/gtfs.zip
-      sha256: sha256:86bcd13585ac18e63e10347c23945dacd7ba5f1df1e1ca05322629620023e52f
-      captured_at: '2026-11-24T11:24:23.610329+00:00'
+      sha256: sha256:78033486b3586182377c6b2ba8390192e2df33999d0671479f777c7aeb67a4fe
+      captured_at: '2026-12-20T10:00:55.461260+00:00'
     selection:
       filter: Complete municipal archive; only stops referenced by trips are retained.
       semantic_predicates:
@@ -277,19 +277,19 @@ sources:
     source_url: https://eu-gtfs.remix.com/elron.zip
     access:
       method: https
-      retrieved_at: '2026-11-24T11:24:24.940027+00:00'
+      retrieved_at: '2026-12-20T10:00:55.643308+00:00'
       file:
         name: elron-gtfs.zip
         format: zip
-        size_bytes: 1285824
+        size_bytes: 1248730
       request_spec: https://eu-gtfs.remix.com/elron.zip
     version:
-      identifier: 349756bcb20d16d5aa1a82b9e7f298294df44315bc34bf5672e3613b8c8dac53
+      identifier: 1da4da1be6be490ef3d42c365436267c9289b0a941cab3c39343fa0380888cdc
     pin:
       class: local_snapshot
       path: data/source/elron-gtfs.zip
-      sha256: sha256:349756bcb20d16d5aa1a82b9e7f298294df44315bc34bf5672e3613b8c8dac53
-      captured_at: '2026-11-24T11:24:24.940027+00:00'
+      sha256: sha256:1da4da1be6be490ef3d42c365436267c9289b0a941cab3c39343fa0380888cdc
+      captured_at: '2026-12-20T10:00:55.643308+00:00'
     selection:
       bbox:
       - 24.45

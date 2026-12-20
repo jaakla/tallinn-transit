@@ -54,22 +54,22 @@
           "source_url": "https://transport.tallinn.ee/data/gtfs.zip",
           "access": {
             "method": "https",
-            "retrieved_at": "2026-11-24T11:24:23.610329+00:00",
+            "retrieved_at": "2026-12-20T10:00:55.461260+00:00",
             "file": {
               "name": "gtfs.zip",
               "format": "zip",
-              "size_bytes": 2639890
+              "size_bytes": 2645993
             },
             "request_spec": "https://transport.tallinn.ee/data/gtfs.zip?download=1"
           },
           "version": {
-            "identifier": "86bcd13585ac18e63e10347c23945dacd7ba5f1df1e1ca05322629620023e52f"
+            "identifier": "78033486b3586182377c6b2ba8390192e2df33999d0671479f777c7aeb67a4fe"
           },
           "pin": {
             "class": "local_snapshot",
             "path": "data/source/gtfs.zip",
-            "sha256": "sha256:86bcd13585ac18e63e10347c23945dacd7ba5f1df1e1ca05322629620023e52f",
-            "captured_at": "2026-11-24T11:24:23.610329+00:00"
+            "sha256": "sha256:78033486b3586182377c6b2ba8390192e2df33999d0671479f777c7aeb67a4fe",
+            "captured_at": "2026-12-20T10:00:55.461260+00:00"
           },
           "selection": {
             "filter": "Complete municipal archive; only stops referenced by trips are retained.",
@@ -273,22 +273,22 @@
           "source_url": "https://eu-gtfs.remix.com/elron.zip",
           "access": {
             "method": "https",
-            "retrieved_at": "2026-11-24T11:24:24.940027+00:00",
+            "retrieved_at": "2026-12-20T10:00:55.643308+00:00",
             "file": {
               "name": "elron-gtfs.zip",
               "format": "zip",
-              "size_bytes": 1285824
+              "size_bytes": 1248730
             },
             "request_spec": "https://eu-gtfs.remix.com/elron.zip"
           },
           "version": {
-            "identifier": "349756bcb20d16d5aa1a82b9e7f298294df44315bc34bf5672e3613b8c8dac53"
+            "identifier": "1da4da1be6be490ef3d42c365436267c9289b0a941cab3c39343fa0380888cdc"
           },
           "pin": {
             "class": "local_snapshot",
             "path": "data/source/elron-gtfs.zip",
-            "sha256": "sha256:349756bcb20d16d5aa1a82b9e7f298294df44315bc34bf5672e3613b8c8dac53",
-            "captured_at": "2026-11-24T11:24:24.940027+00:00"
+            "sha256": "sha256:1da4da1be6be490ef3d42c365436267c9289b0a941cab3c39343fa0380888cdc",
+            "captured_at": "2026-12-20T10:00:55.643308+00:00"
           },
           "selection": {
             "bbox": [
@@ -515,10 +515,10 @@
       ]
     },
     "analytical_outputs": {
-      "stops": "sha256:71b92933570c326b8bab71d49a4d160f928880d7a7c79bd6c83d8196a099ce2d",
-      "routes": "sha256:1bed0330dbcfe634b009154be7c8c7e386de7bf532697fb6911e9d962a01c88a",
-      "stations": "sha256:3a91da02685826a02475a5759648ab2cd23e5117a2567bd3f11584436cf1eafc"
+      "stops": "sha256:9af4ccc2820b3b1d37252c8cd0ad30f81d0694a192ec731b679ee5b5039b27a9",
+      "routes": "sha256:7a7ba46e97298bcf69c948a96d4396caa31aad94a910db37d9be59129c185e96",
+      "stations": "sha256:cc22cb7f00abb1fedce15d9e3c641e3066a536b91152aac2be723571fa119c4c"
     }
   },
-  "view_sha256": "sha256:0891530357b6132f4e60f7b7d679b81ff655f0ead7732a982f292a165da3d015"
+  "view_sha256": "sha256:191cc7a3a20803f0d85a86e8691ffaa406aec272c19fc365edda1273b6f7d65f"
 }

@@ -2,11 +2,11 @@
   {
     "path": "gtfs.zip",
     "url": "https://transport.tallinn.ee/data/gtfs.zip?download=1",
-    "retrieved_at": "2026-11-24T11:24:23.610329+00:00",
-    "sha256": "86bcd13585ac18e63e10347c23945dacd7ba5f1df1e1ca05322629620023e52f",
+    "retrieved_at": "2026-12-20T10:00:55.461260+00:00",
+    "sha256": "78033486b3586182377c6b2ba8390192e2df33999d0671479f777c7aeb67a4fe",
     "headers": {
-      "etag": "\"284812-65fd752155100\"",
-      "last-modified": "Mon, 09 Nov 2026 12:44:20 GMT",
+      "etag": "\"285fe9-6621f2edce280\"",
+      "last-modified": "Tue, 08 Dec 2026 13:18:50 GMT",
       "content-type": "application/zip"
     }
   },
@@ -55,12 +55,12 @@
   {
     "path": "elron-gtfs.zip",
     "url": "https://eu-gtfs.remix.com/elron.zip",
-    "retrieved_at": "2026-11-24T11:24:24.940027+00:00",
-    "sha256": "349756bcb20d16d5aa1a82b9e7f298294df44315bc34bf5672e3613b8c8dac53",
+    "retrieved_at": "2026-12-20T10:00:55.643308+00:00",
+    "sha256": "1da4da1be6be490ef3d42c365436267c9289b0a941cab3c39343fa0380888cdc",
     "identification": "https://mobilitydatabase.org/feeds/gtfs/mdb-3153",
     "headers": {
-      "etag": "\"52cf24af15d26c4a9ad21a2360bbea9e\"",
-      "last-modified": "Mon, 16 Nov 2026 09:56:04 GMT",
+      "etag": "\"5c4cfd43f0f73f151ac25101e95e6b49\"",
+      "last-modified": "Mon, 14 Dec 2026 06:25:41 GMT",
       "content-type": "application/zip"
     }
   },
