@@ -194,7 +194,7 @@ class FreshnessTests(unittest.TestCase):
             self.assertEqual(command[3], '2')
             (Path(command[-1]) / 'state.json').write_text(json.dumps(state))
         with tempfile.TemporaryDirectory() as directory, patch.object(audit, 'PRIOR', Path(directory) / 'prior.json'), \
-                patch.dict(audit.os.environ, {'GH_REPO': 'jaakla/openmapstack-samples'}), \
+                patch.dict(audit.os.environ, {'GH_REPO': 'jaakla/tallinn-transit'}), \
                 patch.object(audit, 'gh_json', side_effect=api), patch.object(audit.subprocess, 'run', side_effect=download), \
                 contextlib.redirect_stdout(io.StringIO()):
             audit.restore_state()
@@ -202,7 +202,7 @@ class FreshnessTests(unittest.TestCase):
 
     def test_history_api_failure_is_not_mistaken_for_first_run(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(audit, 'PRIOR', Path(directory) / 'prior.json'), \
-                patch.dict(audit.os.environ, {'GH_REPO': 'jaakla/openmapstack-samples'}), \
+                patch.dict(audit.os.environ, {'GH_REPO': 'jaakla/tallinn-transit'}), \
                 patch.object(audit, 'gh_json', side_effect=OSError('GitHub unavailable')):
             with self.assertRaisesRegex(OSError, 'GitHub unavailable'):
                 audit.restore_state()

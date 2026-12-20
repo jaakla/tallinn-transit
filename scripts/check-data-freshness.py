@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'test-results/data-freshness/output'
 PRIOR = ROOT / 'test-results/data-freshness/prior/state.json'
-BASE = 'https://jaakla.github.io/openmapstack-samples/tallinn-transit/'
+BASE = 'https://jaakla.github.io/tallinn-transit/'
 SCHEMA = 'openmapstack-data-freshness/v1'
 ARTIFACT = 'tallinn-transit-data-state'
 SOURCES = {
@@ -110,7 +110,7 @@ def gh_json(path):
 def restore_state():
     """Restore evidence from this workflow's main-branch runs, including failed audits."""
     repo = os.environ['GH_REPO']
-    if repo != 'jaakla/openmapstack-samples':
+    if repo != 'jaakla/tallinn-transit':
         raise ValueError('Unexpected repository')
     if PRIOR.exists():
         PRIOR.unlink()

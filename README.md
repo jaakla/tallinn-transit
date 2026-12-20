@@ -4,13 +4,18 @@ Eestikeelne Tallinna ühistranspordi kaart ja uksest ukseni reisiplaneerija.
 Sõiduplaan, teekonnaarvutus ja jalakäijate teedevõrk töötavad seadmes. Veebis
 lisanduvad Maa- ja Ruumiameti In-ADS-i aadressiotsing ja sõidukite GPS-asukohad.
 
-**Avalik rakendus: https://jaakla.github.io/openmapstack-samples/tallinn-transit/**
+**Avalik rakendus: https://jaakla.github.io/tallinn-transit/**
+
+Kuni 20.12.2026 asus projekt hoidlas
+[openmapstack-samples](https://github.com/jaakla/openmapstack-samples). Commit'ide ajalugu
+on siia kaasa toodud; vanemates commit'ides viitavad numbrid nagu `#9` sealsetele PR-idele.
 
 ## Käivitamine
 
 Vaja on Node 24+ ning kanoonilise koostamise jaoks Python 3.14.
 
 ```sh
+git clone https://github.com/jaakla/tallinn-transit.git
 cd tallinn-transit
 npm ci
 uv venv .venv
@@ -78,7 +83,7 @@ GPS-asukohad automaatselt. Ajutine ühendusekatkestus ei salvesta püsivat võrg
 valikut: ühenduse taastudes jätkub veebirežiim. Ise valitud **Võrguta** režiim
 säilib, kui andmepakett on olemas. Kui brauser on paketi või mõne selle faili
 eemaldanud, taastatakse võimalusel veebirežiim. Juba kinni jäänud vana versiooni
-saab avada [veebirežiimi taastamise lehega](https://jaakla.github.io/openmapstack-samples/tallinn-transit-recover.html).
+saab avada [veebirežiimi taastamise lehega](https://jaakla.github.io/tallinn-transit/recover.html).
 Aadressiotsing saadab teenusepakkujale otsinguteksti; kuupäevi, reisiplaane ega
 seadme GPS-jälgi serverisse ei saadeta.
 
@@ -188,7 +193,7 @@ suuna ja hinnangulise keskmise kiirusega JSON-kujul; `GET /trains` annab Elroni 
 `GET /health/live` kontrollib Workerit sõltumata algallikatest ja andmesalvestusest;
 `GET /health/data` annab mõlema GPS-allika viimase teadaoleva andmekvaliteedi.
 Tervisekontrollid ei käivita algallikapäringuid ega kasuta HTTP-vahemälu.
-`dist/` avaldatakse hoidla GitHub Pagesi töövoos alamkataloogi `tallinn-transit/`.
+`dist/` avaldatakse `main` harust GitHub Pagesi töövoos `.github/workflows/pages.yml`.
 Töövoog koostab kanoonilise andmepaketi ja käivitab ühik- ning brauseritestid.
 GPS-i ja aadressiotsingu Worker on eraldi avaldatud. Teekonnad arvutatakse
 seadmes ja kaardid tulevad rakendusega kaasa.
@@ -320,3 +325,16 @@ Sama juhend kirjeldab ka igapäevast andmete värskuse kontrolli ning
 Eraldi Workeri ja GPS-andmetervise monitoride seadistus, 5 minuti confirmation,
 3 minuti recovery ning vaikne teavitamine ja hommikune intsidendikoond on
 [reaalajaseire juhendis](docs/maintenance-health.md#reaalajaseire-ja-vaiksed-teavitused).
+
+## Kasutusstatistika
+
+`analytics/analytics.js` saadab avaliku lehe kohta PostHogi (EL) anonüümset statistikat
+puhverserveri `https://a.trigonaut.ai` kaudu. Tunnus `site` on endiselt `tallinn-transit`.
+
+- Kogutakse lehevaatamisi, Web Vitalsi arve ning sündmusi `map_ready`, `planner_ready`,
+  `route_search_completed` ja `feature_used`. Aadresse, koordinaate, URL-i päringuosa ega
+  lehe sisu ei saadeta. Seansisalvestus ja isikuprofiilid on välja lülitatud.
+- Kogumine töötab ainult aadressil `jaakla.github.io/tallinn-transit/`. See on väljas
+  võrguta režiimis, automaattestides ning Do Not Tracki ja Global Privacy Controli korral.
+- Koodis olev PostHogi võti on avalik brauserivõti, mitte halduse võti.
+- `tests/analytics.test.js` kontrollib piiranguid ja `analytics/verify-build.mjs` valmis lehte.

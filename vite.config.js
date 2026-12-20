@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { analyticsPlugin } from '../shared/vite-analytics.mjs';
+import { analyticsPlugin } from './analytics/vite-analytics.mjs';
 import { geocode } from './scripts/services.mjs';
 import { GpsFeedCache, gpsResponse, gpsError } from './scripts/gps-cache.mjs';
 import { ElronFeedCache } from './scripts/elron-feed.mjs';
@@ -10,7 +10,7 @@ const feed=new GpsFeedCache(),trains=new ElronFeedCache();
 // Fixed public GPS and In-ADS endpoints; journey calculations stay in the browser.
 export default defineConfig({
   base: './',
-  plugins: [react(),analyticsPlugin('tallinn-transit', 'cdd722ab5ded9b55fa614e9969cf46922da66db1e52aeee949e8930ca9db5b07'),{name:'tallinn-address-search',configureServer(server){
+  plugins: [react(),analyticsPlugin('tallinn-transit'),{name:'tallinn-address-search',configureServer(server){
     for(const endpoint of ['/health/live','/health/data','/api/health/live','/api/health/data'])server.middlewares.use(endpoint,async(req,res)=>{
       const request=new Request(`http://localhost${endpoint}`,{method:req.method});
       const response=endpoint.endsWith('/live')?jsonHealth({status:'ok'},request):healthResponse({tallinn:feed.health(),elron:trains.health()},request);

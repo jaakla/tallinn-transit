@@ -1,14 +1,14 @@
 schema: openmapstack-project/v1
 runs:
   latest:
-    id: run-20261124-112425
-    started_at: '2026-11-24T11:24:25.421989+00:00'
-    completed_at: '2026-11-24T11:25:02.923070+00:00'
+    id: run-20261220-055315
+    started_at: '2026-12-20T05:53:15.902635+00:00'
+    completed_at: '2026-12-20T05:53:53.787267+00:00'
     status: warning
-    inputs_hash: sha256:4021a851187ce367eea7fc81d79ba1fa9ac7e8a7ae4062c7779c682d71002b5e
-    outputs_hash: sha256:7de3c59755d6450e416fc2317c52e4fdbcf98a088c8cdd77788f13750d8ba0a9
+    inputs_hash: sha256:85a396931d081acd19179b1aa5ab14860c2324b117376f7348607856d33c5324
+    outputs_hash: sha256:b3b02ef7abfdb1c74eee3dc9252e08946e6c01ec84823aad24e844d3e8168e56
     record:
-      path: runs/run-20261124-112425.json
+      path: runs/run-20261220-055315.json
     validation_report:
       path: validation/latest-report.json
 delivery:
@@ -29,7 +29,7 @@ project:
   question: Loo Tallinna ühistranspordi kaart ja uksest ukseni reisiplaneerija koos aadressiotsingu, sõidukite
     asukohtade, päris jalgsimarsruutide ning võrguta kasutamisega.
   created_at: '2026-10-28T20:57:21.105924+00:00'
-  updated_at: '2026-11-24T11:25:02.923070+00:00'
+  updated_at: '2026-12-20T05:53:53.787267+00:00'
   status: warning
   aoi:
     bbox:
@@ -527,6 +527,7 @@ runtime:
     - package.json
     - package-lock.json
     - vite.config.js
+    - analytics
     - index.template.html
     - src
     - public/sw.js

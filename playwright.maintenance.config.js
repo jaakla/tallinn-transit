@@ -12,7 +12,7 @@ export default defineConfig({
     ['json', { outputFile: 'test-results/maintenance/playwright.json' }],
   ],
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'https://jaakla.github.io/openmapstack-samples/tallinn-transit/',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'https://jaakla.github.io/tallinn-transit/',
     timezoneId: 'Europe/Tallinn',
     locale: 'et-EE',
     serviceWorkers: 'allow',

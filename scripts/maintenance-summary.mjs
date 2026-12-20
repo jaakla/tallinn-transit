@@ -25,7 +25,7 @@ const status = !report || !checks.length ? 'unknown'
   : report.errors?.length || checks.some(c => c.status !== 'passed') ? 'failed' : 'passed';
 const result = { schema: 'openmapstack-health/v1', service: 'tallinn-transit',
   checkedAt: new Date().toISOString(), timezone: 'Europe/Tallinn', status,
-  target: process.env.PLAYWRIGHT_BASE_URL || 'https://jaakla.github.io/openmapstack-samples/tallinn-transit/',
+  target: process.env.PLAYWRIGHT_BASE_URL || 'https://jaakla.github.io/tallinn-transit/',
   // This is the monitoring-code version, not a claim about the deployed app SHA.
   monitorCommit: process.env.GITHUB_SHA || null,
   reportUrl: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null,

@@ -4,7 +4,7 @@ Töövoog: `.github/workflows/maintenance-health.yml`.
 
 - Automaatne käivitus esmaspäeval kell 09.17 (`Europe/Tallinn`, ka suveajal).
 - Käsitsi: GitHub → Actions → Tallinn transit weekly health → Run workflow → main.
-- Ainult `jaakla/openmapstack-samples` repositooriumi `main` haru; pole avaldamisõigusi.
+- Ainult `jaakla/tallinn-transit` repositooriumi `main` haru; pole avaldamisõigusi.
 - Rakendust ei ehitata ega avaldata. Kontrollitakse päriselt avalikku GitHub Pagesi
   rakendust ja selle praeguseid GPS-i ning In-ADS-i otspunkte.
 
@@ -74,7 +74,7 @@ ega teeke. GTFS-i uuendab allpool kirjeldatud eraldi igakuine töövoog.
 
 Töövoog `.github/workflows/maintenance-gtfs.yml` käivitub iga kuu 1. kuupäeval
 kell 07.43 (`Europe/Tallinn`), samuti käsitsi **Actions → Tallinn transit monthly
-GTFS update → Run workflow → main**. See töötab ainult `jaakla/openmapstack-samples`
+GTFS update → Run workflow → main**. See töötab ainult `jaakla/tallinn-transit`
 repositooriumi `main` harus.
 
 `scripts/update-gtfs.py` hangib Tallinna ja Elroni ametlikud GTFS-id. Mõlema ZIP-i
