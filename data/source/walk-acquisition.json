@@ -1,14 +1,15 @@
 {
   "url": "https://download.bbbike.org/osm/bbbike/Tallinn/Tallinn.osm.pbf",
-  "retrieved_at": "2026-12-15T17:12:10.358931+00:00",
+  "retrieved_at": "2026-12-20T08:52:43.031264+00:00",
   "headers": {
     "Content-Type": "application/x-pbf",
-    "ETag": "\"2813886952\"",
-    "Last-Modified": "Sat, 12 Dec 2026 16:27:28 GMT",
-    "Content-Length": "23975177",
+    "ETag": "\"3742413594\"",
+    "Last-Modified": "Sat, 19 Dec 2026 16:26:08 GMT",
+    "Content-Length": "24006608",
     "Accept-Ranges": "bytes",
-    "Date": "Tue, 15 Dec 2026 17:12:09 GMT",
+    "Connection": "close",
+    "Date": "Sun, 20 Dec 2026 08:52:42 GMT",
     "Server": "httpd/1.4.x dev2 Alexandria (Unix)"
   },
-  "sha256": "6c0a56c51273f20dd8bdd93942e7713b8d758b5980189917f0a7d6a5bd15d3da"
+  "sha256": "78b0bb9a5b3bf91b71216eae63b4543a99094043b1e157653462f8ba29a79a69"
 }
