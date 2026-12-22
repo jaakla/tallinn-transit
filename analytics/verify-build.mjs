@@ -8,4 +8,7 @@ assert.equal(tags.length, 1, 'expected one analytics bootstrap');
 assert(!/\btype="module"/.test(tags[0][1]), 'currentScript requires classic execution');
 assert.equal(readFileSync('dist/analytics.js', 'utf8'), readFileSync(new URL('./analytics.js', import.meta.url), 'utf8'), 'stale analytics source');
 if (process.env.GITHUB_SHA) assert(tags[0][1].includes(`data-release="${process.env.GITHUB_SHA}"`), 'lost release attribution');
-console.log('Analytics bootstrap, source and release verified');
+const banners = [...html.matchAll(/<script\b([^>]*)>/g)].filter(tag => tag[1].includes('openmapstack-skills/build/banner.js'));
+assert.equal(banners.length, 1, 'expected one build banner');
+assert(banners[0][1].includes('data-demo="tallinn-transit"') && banners[0][1].includes('data-position="corner"'), 'build banner lost its demo id or position');
+console.log('Analytics bootstrap, build banner, source and release verified');
