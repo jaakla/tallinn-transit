@@ -93,6 +93,7 @@ test('explicit offline mode downloads automatically, removes GPS, routes after r
 test('phone layout and Estonian keyboard autocomplete remain usable',async({page})=>{
   await page.setViewportSize({width:390,height:844});await ready(page);
   const from=page.getByRole('combobox',{name:'Lähtekoht',exact:true});await from.fill('Estonia');await from.press('Enter');await expect(from).toHaveValue('Estonia');
+  await page.getByRole('button',{name:'Kaardikihid'}).click();
   await page.getByRole('checkbox',{name:'Liinid',exact:true}).check();expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   await page.getByRole('tab',{name:'Info',exact:true}).click();await expect(page.getByRole('heading',{name:'Tallinn sinu taskus.'})).toBeVisible();
 });

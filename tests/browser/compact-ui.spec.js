@@ -24,13 +24,16 @@ for (const width of [1440, 390]) {
     const group = page.getByRole('group', { name: 'Liikumisviisid', exact: true });
     for (const name of ['Buss','Tramm','Rong']) await expect(group.getByRole('checkbox', { name, exact: true })).toBeChecked();
     if (width === 390) {
-      const button = await page.getByRole('button', { name: 'Leia teekond', exact: true }).boundingBox();
-      expect(button.y + button.height).toBeLessThanOrEqual(844);
-      expect(await page.locator('.map-area').evaluate(el => el.clientHeight)).toBeLessThan(260);
+      expect(await page.locator('.map-area').evaluate(el => el.clientHeight)).toBeGreaterThanOrEqual(844 / 2);
+      await expect(page.getByRole('combobox', { name: 'Sihtkoht' })).toBeInViewport();
       expect(await page.locator('.map-canvas').evaluate(el => el.__tallinnMap.getZoom())).toBeGreaterThan(10);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     await page.screenshot({ path: `/tmp/tallinn-compact-${width}.png` });
+    if (width === 390) {
+      await page.getByRole('tab', { name: 'Teekond' }).click();
+      await expect(page.getByRole('button', { name: 'Leia teekond', exact: true })).toBeInViewport({ ratio: 1 });
+    }
     await group.getByRole('checkbox', { name: 'Rong', exact: true }).uncheck();
     await page.getByLabel('Kuupäev', { exact: true }).fill(timetableDate);
     await page.getByLabel('Väljumine', { exact: true }).fill('08:00');
@@ -74,6 +77,7 @@ for (const width of [1440, 390]) {
     await expect.poll(() => page.locator('.viewport-stops .stop-list>button').count()).toBeGreaterThan(count);
     await move(station('Nõmme'), 17);
     await expect(first).toContainText('Nõmme');
+    if (width === 390) await page.getByRole('button', { name: 'Kaardikihid' }).click();
     await page.getByRole('checkbox', { name: 'Peatused', exact: true }).uncheck();
     await expect(first).toContainText('Nõmme');
     await page.screenshot({ path: `/tmp/tallinn-stops-${width}.png` });
@@ -81,3 +85,40 @@ for (const width of [1440, 390]) {
     expect(errors).toEqual([]);await context.close();
   });
 }
+
+test('phone map expands, keeps its position and returns to a usable planner', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await ready(page);
+  const map = page.locator('.map-canvas');
+  const toggle = page.getByRole('button', { name: 'Kaart', exact: true });
+  const layers = page.getByRole('button', { name: 'Kaardikihid' });
+  const stops = page.getByRole('checkbox', { name: 'Peatused' });
+  const zoom = () => map.evaluate(el => el.__tallinnMap.getZoom());
+  await expect(stops).toBeHidden();
+  await layers.tap();
+  await stops.uncheck();
+  await page.keyboard.press('Escape');
+  await expect(layers).toHaveAttribute('aria-expanded', 'false');
+  await toggle.tap();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+  await expect(map).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => map.evaluate(el => el.__tallinnMap.getCanvas().clientHeight)).toBeGreaterThan(750);
+  const initialZoom = await zoom();
+  await page.getByRole('button', { name: 'Suurenda', exact: true }).tap();
+  await expect.poll(zoom).toBeGreaterThan(initialZoom + 0.9);
+  await page.getByRole('tab', { name: 'Teekond' }).tap();
+  await expect(page.locator('.find-button')).toBeInViewport({ ratio: 1 });
+  await toggle.tap();
+  await expect(map).toBeInViewport({ ratio: 1 });
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+  expect(await zoom()).toBeGreaterThan(initialZoom + 0.9);
+  await layers.tap();
+  await expect(stops).not.toBeChecked();
+  await layers.tap();
+  await toggle.tap();
+  await expect(page.locator('.app-header')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('combobox', { name: 'Sihtkoht' })).toBeInViewport();
+  await context.close();
+});

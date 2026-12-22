@@ -27,7 +27,7 @@ export default function PlaceSearch({data,label,value,onChange,onSelect,online,i
   return <div className="stop-search place-search">
     {label?<label htmlFor={id}>{label}</label>:null}
     <div className="input-with-icon">{icon==='circle'?<Circle size={15}/>:icon==='pin'?<MapPin size={19}/>:<Search size={19}/>}
-      <input id={id} value={value} placeholder={online?'Peatus, aadress või koht kaardil':'Peatuse nimi'} aria-label={label||'Otsi kaardilt'} role="combobox" aria-expanded={open} aria-controls={`${id}-results`} aria-autocomplete="list" aria-activedescendant={open&&results[active]?`${id}-${active}`:undefined} autoComplete="off"
+      <input id={id} value={value} placeholder={online?(label?'Peatus, aadress või koht kaardil':'Peatus või aadress'):'Peatuse nimi'} aria-label={label||'Otsi kaardilt'} role="combobox" aria-expanded={open} aria-controls={`${id}-results`} aria-autocomplete="list" aria-activedescendant={open&&results[active]?`${id}-${active}`:undefined} autoComplete="off"
         onFocus={()=>{setOpen(true);setActive(0);}} onBlur={()=>setTimeout(()=>setOpen(false),120)} onChange={e=>{onChange(e.target.value);onSelect(null);setOpen(true);setActive(0);}}
         onKeyDown={e=>{if(e.key==='ArrowDown'){e.preventDefault();setOpen(true);setActive(i=>Math.min(i+1,results.length-1));}if(e.key==='ArrowUp'){e.preventDefault();setActive(i=>Math.max(0,i-1));}if(e.key==='Enter'&&open&&results[active]){e.preventDefault();choose(results[active]);}if(e.key==='Escape')setOpen(false);}}/>
       {value?<button type="button" className="clear" aria-label={`Tühjenda ${label||'otsing'}`} onClick={()=>{onChange('');onSelect(null);setOpen(true);}}><X size={16}/></button>:null}

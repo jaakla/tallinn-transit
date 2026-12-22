@@ -30,10 +30,12 @@ for (const width of [1440,390]) {
     await page.screenshot({path:`/tmp/tallinn-train-priority-${width}.png`});
     await page.getByRole('button',{name:'Lülitu tumedale kaardile'}).click();
     await expect.poll(trainLabels).toBeGreaterThan(0);
+    if (width === 390) await page.getByRole('button',{name:'Kaardikihid'}).click();
     await page.getByRole('checkbox',{name:'Rongid',exact:true}).uncheck();
     await expect.poll(trainLabels).toBe(0);
     await page.getByRole('checkbox',{name:'Rongid',exact:true}).check();
     await expect.poll(trainLabels).toBeGreaterThan(0);
+    if (width === 390) await page.getByRole('button',{name:'Kaardikihid'}).click();
     const position=await page.locator('.map-canvas').evaluate((el,p)=>{const q=el.__tallinnMap.project([p.lon,p.lat]);return {x:q.x,y:q.y};},point);
     await page.locator('.map-canvas').click({position});
     await expect(page.locator('.map-inspection')).toContainText('Rong 101');

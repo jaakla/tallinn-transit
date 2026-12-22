@@ -8,6 +8,7 @@ import { cleanVehicle } from './transit.js';
 import { visibleStationIds } from './station-list.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
+const phone = window.matchMedia('(max-width:700px), (max-width:950px) and (max-height:500px)');
 const protocol = new Protocol();
 maplibregl.setWorkerUrl(mapWorkerUrl);
 maplibregl.addProtocol('pmtiles', protocol.tile);
@@ -112,7 +113,7 @@ export default memo(function MapView({ data, shapes, theme, layers, route, journ
         map.addLayer({id:'vehicles',type:'symbol',source:'vehicles',layout:{'icon-image':['match',['get','mode'],'train','train-marker','tram','tram-marker','bus-marker'],'symbol-sort-key':['case',['==',['get','mode'],'train'],0,1],'icon-allow-overlap':false,'text-field':['get','route'],'text-font':['Noto Sans Medium'],'text-size':12,'text-allow-overlap':false,'text-offset':[0,-0.17]},paint:{'text-color':'#fff'}});
         map.addLayer({id:'journey-labels',type:'symbol',source:'journey',filter:['==',['get','type'],'ride'],layout:{'symbol-placement':'line','symbol-spacing':180,'text-field':['get','lineLabel'],'text-font':['Noto Sans Medium'],'text-size':14,'text-padding':6,'text-keep-upright':true,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['match',['get','mode'],'train','#a84308','tram','#c7422c','#0057ce'],'text-halo-color':theme==='dark'?'#182432':'#fff','text-halo-width':4}});
         map.addLayer({id:'endpoint-points',type:'circle',source:'endpoints',paint:{'circle-radius':8,'circle-color':'#fff','circle-stroke-color':'#0866ed','circle-stroke-width':4}});
-        map.addLayer({id:'endpoint-labels',type:'symbol',source:'endpoints',layout:{'text-field':['get','name'],'text-font':['Noto Sans Medium'],'text-size':14,'text-anchor':'bottom-left','text-offset':[0.7,-0.7],'text-allow-overlap':true},paint:{'text-color':theme==='dark'?'#fff':'#162639','text-halo-color':theme==='dark'?'#15202c':'#fff','text-halo-width':3}});
+        map.addLayer({id:'endpoint-labels',type:'symbol',source:'endpoints',layout:{'text-field':['get','name'],'text-font':['Noto Sans Medium'],'text-size':14,'text-anchor':['get','anchor'],'text-radial-offset':1,'text-allow-overlap':true},paint:{'text-color':theme==='dark'?'#fff':'#162639','text-halo-color':theme==='dark'?'#15202c':'#fff','text-halo-width':3}});
         map.addLayer({id:'selected-stop',type:'circle',source:'selection',paint:{'circle-radius':9,'circle-color':'#fff','circle-stroke-color':'#0866ed','circle-stroke-width':4}});
         map.addLayer({id:'selected-label',type:'symbol',source:'selection',layout:{'text-field':['get','name'],'text-font':['Noto Sans Medium'],'text-size':13,'text-offset':[0,1.4],'text-allow-overlap':true},paint:{'text-color':theme==='dark'?'#fff':'#162639','text-halo-color':theme==='dark'?'#15202c':'#fff','text-halo-width':2}});
         setLoaded(x => x + 1); callbacks.current.onMapReady?.();
@@ -121,6 +122,23 @@ export default memo(function MapView({ data, shapes, theme, layers, route, journ
     }).catch(error => { if (alive) setError(error.message); });
     return () => { alive = false; };
   }, [theme]);
+  useEffect(() => {
+    const map = instance.current;
+    if (!loaded || !map?.getLayer('vehicles')) return;
+    // Keep every vehicle selectable at overview zooms, but leave room between
+    // route numbers and wait until street level to show individual arrows.
+    const updateDensity = () => {
+      if (!map.getLayer('vehicles')) return;
+      map.setLayerZoomRange('vehicle-directions', phone.matches ? 13 : 11, 24);
+      map.setLayoutProperty('vehicles', 'icon-padding', phone.matches ? ['step',['zoom'],12,13,2] : 2);
+      map.setPaintProperty('stations', 'circle-radius', phone.matches
+        ? ['interpolate',['linear'],['zoom'],9,1.5,12,2.4,14,5]
+        : ['interpolate',['linear'],['zoom'],9,2,14,5]);
+    };
+    updateDensity();
+    phone.addEventListener('change', updateDensity);
+    return () => phone.removeEventListener('change', updateDensity);
+  }, [loaded]);
   useEffect(() => {
     const map = instance.current;
     if (!loaded || !map?.getSource('routes')) return;
@@ -170,12 +188,17 @@ export default memo(function MapView({ data, shapes, theme, layers, route, journ
     }
     map.getSource('journey').setData({type:'FeatureCollection',features});
     const endpoints = journey?.legs.length ? [journey.fromPlace||data.stops[journey.legs[0].from],journey.toPlace||data.stops[journey.legs.at(-1).to]].filter(Boolean) : [];
-    map.getSource('endpoints').setData({type:'FeatureCollection',features:endpoints.map(s=>feature([s.lon,s.lat],{name:s.name}))});
+    map.getSource('endpoints').setData({type:'FeatureCollection',features:endpoints.map(s=>feature([s.lon,s.lat],{
+      name:s.name,anchor:phone.matches && endpoints.some(p=>p.lon<s.lon)?'bottom-right':'bottom-left'
+    }))});
     const points = features.flatMap(f => f.geometry.coordinates);
     if (points.length&&fitted.current!==journey) {
       fitted.current=journey;
       const bounds = points.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(points[0],points[0]));
-      const padding=map.getCanvas().clientHeight<350?{top:96,bottom:44,left:24,right:44}:{top:125,bottom:85,left:45,right:45};
+      const height = map.getCanvas().clientHeight;
+      const padding = phone.matches
+        ? {top:Math.min(135, Math.floor(height * 0.39)),bottom:60,left:32,right:78}
+        : {top:125,bottom:85,left:45,right:45};
       map.fitBounds(bounds,{padding,maxZoom:14,duration:700});
     }
   },[loaded,journey,shapes,data]);

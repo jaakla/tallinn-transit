@@ -49,8 +49,10 @@ lõplikuks kasutamiseks käivita alati `pipeline.py` ja allpool toodud kontrolli
   eespool. Loend uueneb kaarti liigutades, suumides ja pöörates; lähivaates piisab
   ka ühe koondatud peatuse platvormi nähtavusest. Otsing leiab ka ülejäänud
   peatused. Pikas loendis saab järgmised peatused avada nupuga **Näita veel**.
-- Telefonis on kaart ja vorm kompaktsemad: väiksemad vahed, madalam kaart ning
-  põhivalikud kohe nähtaval. Veahoiatuste korral saab kaart vajalikku kõrgust juurde.
+- Telefonis võtab kaart avavaates umbes poole ekraanist. **Kaart** avab suure
+  kaardivaate, teine puudutus taastab avavaate. **Teekond** viib otse vormile.
+  **Kaardikihid** otsingu kõrval avab sõidukite, peatuste ja liinide valikud.
+  Sõidukite suunanooled ilmuvad kaarti lähemale suumides.
 - Sama nimega lähestikku paiknevad platvormid on loendites ja kaugvaate kaardil
   üks peatus. Lähivaates on näha üksikplatvormide asukohad; platvormikoodid ilmuvad
   täpsetes reisijuhistes. Üle 400 m lahus olevad samanimelised kohad ei ühine

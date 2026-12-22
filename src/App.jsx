@@ -1,5 +1,5 @@
 import { memo,useCallback,useEffect,useMemo,useRef,useState } from 'react';
-import { Activity,ArrowDownUp,ArrowRight,BusFront,ChevronDown,ChevronRight,Circle,Clock3,Download,MapPin,Moon,Pause,Play,Route,Search,Settings2,Sun,TrainFront,TramFront,Wifi,WifiOff,X } from 'lucide-react';
+import { Activity,ArrowDownUp,ArrowRight,BusFront,ChevronDown,ChevronRight,Circle,Clock3,Download,Layers,Map as MapIcon,MapPin,Moon,Pause,Play,Route,Search,Settings2,Sun,TrainFront,TramFront,Wifi,WifiOff,X } from 'lucide-react';
 import MapView from './MapView.jsx';
 import PlaceSearch from './PlaceSearch.jsx';
 import { useLive,useNetwork,useRouter } from './useTransit.js';
@@ -82,6 +82,38 @@ function Sources({data,project,offline,progress,notice,onSwitchMode}) {
     <p className="muted source-run">Koostatud {project.run.completed_at}</p>
   </div>;
 }
+function MapLayers({layers,setLayers}) {
+  const [open,setOpen]=useState(false);
+  const container=useRef(null),toggle=useRef(null);
+  useEffect(()=>{
+    if(!open)return;
+    const dismiss=event=>{if(!container.current?.contains(event.target))setOpen(false);};
+    const escape=event=>{
+      if(event.key==='Escape'){
+        event.stopPropagation();
+        setOpen(false);
+        toggle.current.focus();
+      }
+    };
+    document.addEventListener('pointerdown',dismiss,true);
+    document.addEventListener('focusin',dismiss);
+    document.addEventListener('keydown',escape);
+    return()=>{
+      document.removeEventListener('pointerdown',dismiss,true);
+      document.removeEventListener('focusin',dismiss);
+      document.removeEventListener('keydown',escape);
+    };
+  },[open]);
+  return <div className="map-layers" ref={container}>
+    <button ref={toggle} className="layer-toggle" aria-label="Kaardikihid" aria-controls="map-layers" aria-expanded={open} onClick={()=>setOpen(!open)}>
+      {open?<X size={21}/>:<Layers size={21}/>}
+    </button>
+    <div id="map-layers" className="layer-bar" role="group" aria-label="Kaardikihid">
+      {[['bus','Bussid',BusFront],['tram','Trammid',TramFront],['train','Rongid',TrainFront],['stops','Peatused',Circle],['routes','Liinid',Route]].map(([id,label,Icon])=><label key={id} className={id}><input type="checkbox" checked={layers[id]} onChange={e=>setLayers(s=>({...s,[id]:e.target.checked}))}/><Icon size={16}/><span>{label}</span></label>)}
+    </div>
+  </div>;
+}
+
 function TransitApp({data,shapes,project,walking}) {
   const initialNow=useRef(tallinnNow()).current;
   const initialFrom=data.stations.find(s=>s.name==='Balti jaam'),initialTo=data.stations.find(s=>s.name==='Lennujaam');
@@ -92,6 +124,14 @@ function TransitApp({data,shapes,project,walking}) {
   const [results,setResults]=useState([]),[selectedJourney,setSelectedJourney]=useState(null),[busy,setBusy]=useState(false),[searched,setSearched]=useState(false),[error,setError]=useState(''),[dirty,setDirty]=useState(false);
   const [route,setRoute]=useState(null),[routeQuery,setRouteQuery]=useState(''),[globalQuery,setGlobalQuery]=useState('');
   const [mapStationIds,setMapStationIds]=useState([]);
+  const [mapExpanded,setMapExpanded]=useState(false);
+  const sidebar=useRef(null),mapButton=useRef(null),mapArea=useRef(null);
+  const showPanel=useCallback(id=>{
+    setTab(id);
+    setMapExpanded(false);
+    // The phone layout scrolls as one page. Wait for the map to shrink first.
+    if(mapButton.current?.offsetWidth)requestAnimationFrame(()=>sidebar.current?.scrollIntoView());
+  },[]);
   const [inspection,setInspection]=useState(null),[station,setStation]=useState(null),[nearbyPaths,setNearbyPaths]=useState([]);
   const [layers,setLayers]=useState({bus:true,tram:true,train:true,stops:true,routes:false});
   const [theme,setTheme]=useState(()=>localStorage.getItem('tallinn-theme')||'light');
@@ -147,8 +187,8 @@ function TransitApp({data,shapes,project,walking}) {
   const usePoint=useCallback((point,end)=>{
     const place=point.kind==='station'?{...point,kind:'station'}:{kind:'point',lon:point.lon,lat:point.lat,name:point.name||'Valitud asukoht'};
     if(end==='from'){setFrom(place);setFromText(place.name);}else{setTo(place);setToText(place.name);}
-    setDirty(true);setTab('journey');setInspection(null);setNearbyPaths([]);
-  },[]);
+    setDirty(true);showPanel('journey');setInspection(null);setNearbyPaths([]);
+  },[showPanel]);
   const closeInspect=useCallback(()=>{setInspection(null);setNearbyPaths([]);},[]);
   const onMapReady=useCallback(()=>{setMapReady(true);window.omsAnalytics?.once('map_ready',{duration_ms:performance.now()});},[]);
   const onViewportChange=useCallback(ids=>setMapStationIds(previous=>previous.length===ids.length&&previous.every((id,i)=>id===ids[i])?previous:ids),[]);
@@ -169,7 +209,18 @@ function TransitApp({data,shapes,project,walking}) {
     <header className="app-header"><a className="brand" href="./"><img src={asset('icon.svg')} alt=""/><strong>Tallinn liigub</strong></a><span className="tagline">Vähem ootamist. Rohkem Tallinna.</span>
       <div className="header-actions"><div className="mode-switch segmented" role="group" aria-label="Töörežiim">{[['online','Veebis',Wifi],['offline','Võrguta',WifiOff]].map(([value,label,Icon])=><button key={value} aria-pressed={mode===value} disabled={progress!==null} onClick={()=>switchMode(value)}><Icon size={15}/>{label}</button>)}</div>{progress!==null?<span className="download-progress">Salvestan {progress}%</span>:null}<button className="icon-button theme-button" aria-label={theme==='light'?'Lülitu tumedale kaardile':'Lülitu heledale kaardile'} onClick={()=>setTheme(t=>t==='light'?'dark':'light')}>{theme==='light'?<Moon size={20}/>:<Sun size={20}/>}</button></div>
     </header>
-    <main className="workspace"><aside className="sidebar"><nav className="tabs" role="tablist" aria-label="Reisiplaneerija">{tabs.map(([id,label,Icon],i)=><button id={`tab-${id}`} key={id} role="tab" aria-selected={tab===id} aria-controls={`panel-${id}`} tabIndex={tab===id?0:-1} onClick={()=>setTab(id)} onKeyDown={e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const next=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length][0];setTab(next);document.getElementById(`tab-${next}`).focus();}}}><Icon size={18}/><span>{label}</span></button>)}</nav>
+    <main className={mapExpanded?'workspace map-expanded':'workspace'}>
+      <aside className="sidebar" ref={sidebar}>
+      <div className="sidebar-nav">
+        <button ref={mapButton} className="map-toggle" aria-pressed={mapExpanded} aria-controls="transit-map" onClick={()=>{
+          setMapExpanded(expanded=>!expanded);
+          requestAnimationFrame(()=>{
+            if(mapExpanded)window.scrollTo(0,0);
+            else mapArea.current?.scrollIntoView();
+          });
+        }}><MapIcon size={19}/>Kaart</button>
+        <nav className="tabs" role="tablist" aria-label="Reisiplaneerija">{tabs.map(([id,label,Icon],i)=><button id={`tab-${id}`} key={id} role="tab" aria-selected={tab===id} aria-controls={`panel-${id}`} tabIndex={tab===id?0:-1} onClick={()=>showPanel(id)} onKeyDown={e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const next=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length][0];showPanel(next);document.getElementById(`tab-${next}`).focus();}}}><Icon size={18}/><span>{label}</span></button>)}</nav>
+      </div>
       <div className="sidebar-scroll"><section id="panel-journey" role="tabpanel" aria-labelledby="tab-journey" hidden={tab!=='journey'}><div className="planner"><h1>Kuhu soovid minna?</h1><p className="subhead">Uksest ukseni. Bussid, trammid, rongid ja jalgsikäigud.</p>
         <form onSubmit={e=>{e.preventDefault();doSearch();}}><div className="journey-inputs"><PlaceSearch data={data} label="Lähtekoht" value={fromText} online={online} onChange={setFromText} onSelect={p=>change(setFrom,p)} icon="circle"/><PlaceSearch data={data} label="Sihtkoht" value={toText} online={online} onChange={setToText} onSelect={p=>change(setTo,p)} icon="pin"/>
           <button type="button" className="swap" aria-label="Vaheta lähte- ja sihtkoht" onClick={()=>{setFrom(to);setTo(from);setFromText(toText);setToText(fromText);setDirty(true);}}><ArrowDownUp size={18}/></button></div>
@@ -187,13 +238,13 @@ function TransitApp({data,shapes,project,walking}) {
       </section>
       <section id="panel-stops" role="tabpanel" aria-labelledby="tab-stops" hidden={tab!=='stops'} className="list-panel">{station?<StopDetail station={station} data={data} router={router} date={date} time={time} onUsePoint={usePoint} onClose={()=>setStation(null)}/>:<StopList data={data} visibleIds={mapStationIds} onInspect={inspect}/>}</section>
       <section id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" hidden={tab!=='sources'} className="list-panel"><Sources data={data} project={project} offline={mode==='offline'} progress={progress} notice={notice} onSwitchMode={switchMode}/></section>
-      </div><button className="sidebar-bottom" onClick={()=>setTab('sources')}><Download size={16}/><span>Allikad ja võrguta kasutamine</span><ChevronRight size={15}/></button></aside>
-      <section className="map-area" aria-label="Ühistranspordi kaart"><MapView data={data} shapes={shapes} theme={theme} layers={layers} route={route} journey={selectedItinerary} inspection={inspection} nearbyPaths={nearbyPaths} vehicles={vehicles} stale={paused} onInspect={inspect} onUsePoint={usePoint} onCloseInspect={closeInspect} onMapReady={onMapReady} onViewportChange={onViewportChange}/>
+      </div><button className="sidebar-bottom" onClick={()=>showPanel('sources')}><Download size={16}/><span>Allikad ja võrguta kasutamine</span><ChevronRight size={15}/></button></aside>
+      <section ref={mapArea} id="transit-map" className="map-area" aria-label="Ühistranspordi kaart"><MapView data={data} shapes={shapes} theme={theme} layers={layers} route={route} journey={selectedItinerary} inspection={inspection} nearbyPaths={nearbyPaths} vehicles={vehicles} stale={paused} onInspect={inspect} onUsePoint={usePoint} onCloseInspect={closeInspect} onMapReady={onMapReady} onViewportChange={onViewportChange}/>
         <div className="map-search"><PlaceSearch data={data} value={globalQuery} onChange={setGlobalQuery} online={online} onSelect={p=>{if(p){inspect({...p,focus:true});setGlobalQuery('');}}} onRoute={i=>{setRoute(i);setSelectedJourney(null);setTab('routes');setGlobalQuery('');}}/></div>
-        <div className={`live-card ${online&&!paused&&liveReady?'':'unavailable'}`}><div><strong><span className="live-dot"/>{progress!==null?'Salvestan võrguta andmeid…':!online?'Võrguühenduseta':paused?'Asukohtade uuendus pausil':live.loading&&railLive.loading?'Ühendan sõidukite vooga…':!liveAvailable?'Reaalajaandmed pole saadaval':!liveReady?'Reaalajaandmed osaliselt saadaval':'Sõidukid reaalajas'}</strong><small>{!online?'Kaart, sõiduplaan ja jalgteed sinu seadmes':Number.isFinite(liveAge)?`${vehicles.length} sõidukit · andmete vanus kuni ${liveAge} s`:'Sõiduplaani järgi saab teekondi otsida'}</small></div>{online?<button className="icon-button" aria-label={paused?'Jätka asukohtade uuendamist':'Peata asukohtade uuendamine'} onClick={()=>setPaused(p=>!p)}>{paused?<Play size={17}/>:<Pause size={17}/>}</button>:null}</div>
+        <div className={`live-card ${online&&!paused&&liveReady?'':'unavailable'}`}><div><strong><span className="live-dot"/><span className="live-title">{progress!==null?'Salvestan võrguta andmeid…':!online?'Võrguühenduseta':paused?'Asukohtade uuendus pausil':live.loading&&railLive.loading?'Ühendan sõidukite vooga…':!liveAvailable?'Reaalajaandmed pole saadaval':!liveReady?'Reaalajaandmed osaliselt saadaval':'Sõidukid reaalajas'}</span></strong><small>{!online?'Kaart, sõiduplaan ja jalgteed sinu seadmes':Number.isFinite(liveAge)?<>{vehicles.length} sõidukit · <span className="live-age-label">andmete vanus kuni </span>{liveAge} s</>:'Sõiduplaani järgi saab teekondi otsida'}</small></div>{online?<button className="icon-button" aria-label={paused?'Jätka asukohtade uuendamist':'Peata asukohtade uuendamine'} onClick={()=>setPaused(p=>!p)}>{paused?<Play size={17}/>:<Pause size={17}/>}</button>:null}</div>
         {online&&!paused?<div className="live-notices">{feeds.map(([name,feed],i)=>!feed.loading&&feed.status!=='fresh'?<div key={name} className={i?'rail-error':'live-error'} role="status" data-status={feed.status}>{name} {feed.status==='stale'?`asukohad on viimasest teadaolevast seisust (${feed.dataAge??feed.age} s vanad).`:'reaalajaandmed pole praegu saadaval.'} Sõiduplaan töötab edasi.</div>:null)}</div>:null}
         {!mapReady?<div className="map-loading"><Activity size={20}/> Laadin Tallinna kaarti…</div>:null}
-        <div className="layer-bar" role="group" aria-label="Kaardikihid">{[['bus','Bussid',BusFront],['tram','Trammid',TramFront],['train','Rongid',TrainFront],['stops','Peatused',Circle],['routes','Liinid',Route]].map(([id,label,Icon])=><label key={id} className={id}><input type="checkbox" checked={layers[id]} onChange={e=>setLayers(s=>({...s,[id]:e.target.checked}))}/><Icon size={16}/><span>{label}</span></label>)}</div>
+        <MapLayers layers={layers} setLayers={setLayers}/>
       </section>
     </main>{snapshotAge>45?<div className="stale-schedule" role="status">Sõiduplaani andmepakett on {Math.floor(snapshotAge)} päeva vana. Uuenda seda enne reisi.</div>:null}
     {notice?<div className="toast" role="status"><span>{notice}</span><button aria-label="Sulge teade" onClick={()=>setNotice('')}><X size={16}/></button></div>:null}
