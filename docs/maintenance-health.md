@@ -125,7 +125,7 @@ walking network update → Run workflow → main**.
 
 `scripts/update-walk.py` hangib BBBike'i Tallinna OSM-i väljavõtte. Kui see on sama
 mis praegu kasutatav, lõpeb töö edukalt ja midagi ei salvestata. Uus fail peab vastama
-BBBike'i avaldatud kontrollsummale (`CHECKSUM.txt`), olema loetav ning sisaldama vähemalt
+BBBike'i avaldatud kontrollsummale (`CHECKSUM.txt`), olema loetav ning sisaldama üle
 98 % praeguse väljavõtte punktidest, joontest, teedest (`highway`) ja relatsioonidest;
 muidu annab töö vea ega muuda ühtki faili. Kontrollsumma mittevastavuse korral
 proovitakse kokku kolm korda. Pärast kontrolli uuendatakse PBF, `project.yaml` ja
@@ -162,7 +162,7 @@ päevane andmeaudit vea hiljemalt siis, kui tähtaeg (40 päeva) on möödas.
     uus loend tuleb üle vaadata. Üldist „luba kõik” valikut ei ole.
 - **Kontrollsumma ei vasta.** BBBike võib uuendada `CHECKSUM.txt` faili PBF-ist tunde hiljem.
   Käivita töö järgmisel päeval uuesti.
-- **Väljavõte on üle 2 % väiksem.** See on tõenäoliselt poolik. Oota järgmist.
+- **Väljavõte on vähemalt 2 % väiksem.** See on tõenäoliselt poolik. Oota järgmist.
 - **Muutus ootamatu fail.** Vaata logist, mis selle tekitas. Kui see on uus väljund, lisa
   enne töö kordamist eraldi muudatusega `main` harusse fail ise, selle kirjeldus
   `project.yaml`-is ja kirje töövoo loendis `ALLOWED_FILES`. Uuendustöö ise uusi faile

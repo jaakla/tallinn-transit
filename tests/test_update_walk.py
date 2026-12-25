@@ -168,14 +168,14 @@ class WalkUpdateTests(unittest.TestCase):
         full = {'nodes': 100, 'ways': 100, 'relations': 100}
         (self.root / updater.PBF).write_bytes(extract({'highway': 'path'}, **full))
         for kind in full:
-            for count in [97, 0] if kind != 'nodes' else [97]:
+            for count in [98, 97, 0] if kind != 'nodes' else [98, 97]:
                 with self.subTest(kind=kind, count=count):
                     partial = extract({'highway': 'path'}, **{**full, kind: count})
                     self.stopped(f'{count} {kind}; the pinned one has 100', upstream(partial, HEADERS))
         self.stopped('0 highways', upstream(extract({'building': 'yes'}, **full), HEADERS))
         # Cut before the relations, as BBBike would publish it: a correct checksum does not help.
         self.stopped('0 relations', upstream(without_last_block(extract({'highway': 'path'}, **full)), HEADERS))
-        self.assertTrue(self.update(extract({'highway': 'path'}, **{**full, 'ways': 98})))
+        self.assertTrue(self.update(extract({'highway': 'path'}, **{**full, 'ways': 99})))
 
     def test_network_failure_leaves_all_project_files_untouched(self):
         before = self.files()

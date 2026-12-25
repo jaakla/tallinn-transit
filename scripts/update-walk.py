@@ -28,7 +28,7 @@ RECEIPT_HEADERS = ['Content-Type', 'ETag', 'Last-Modified', 'Content-Length']
 MAX_DOWNLOAD = 64 * 1024 * 1024
 ATTEMPTS, RETRY_SECONDS = 3, 30
 # From 24.10 to 19.12.2026 every count grew, by 0.3 % (relations) to 1.8 % (highways).
-MIN_KEPT = 0.98
+MISSING_PERCENT = 2  # An extract that lacks this much or more of any kind is refused.
 
 
 def fetch(url):
@@ -79,7 +79,7 @@ def count_objects(path):
 def check_complete(old, new):
     """Relations come last in a PBF, so a file cut at the end loses them first."""
     for kind, count in new.items():
-        if not count or count < old[kind] * MIN_KEPT:
+        if not count or count * 100 <= old[kind] * (100 - MISSING_PERCENT):
             raise ValueError(f'Incomplete OSM extract: {count} {kind}; the pinned one has {old[kind]}')
 
 
