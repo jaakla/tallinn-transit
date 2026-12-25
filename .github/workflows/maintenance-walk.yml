@@ -36,7 +36,7 @@ jobs:
       base: ${{ steps.base.outputs.commit }}
       changed: ${{ steps.refresh.outputs.changed }}
       sha256: ${{ steps.refresh.outputs.sha256 }}
-      tree: ${{ steps.package.outputs.tree }}
+      tree: ${{ steps.stage.outputs.tree }}
     env:
       TZ: Europe/Tallinn
     steps:
@@ -77,7 +77,15 @@ jobs:
         env:
           ACCEPT_CHANGES: ${{ inputs.accept_changes }}
         run: python scripts/compare-walk-transfers.py --accept="$ACCEPT_CHANGES" --output "$RUNNER_TEMP/walk-refresh"
-      # Uploaded at once, so that no later failure can lose the report.
+      # Directly after the comparison: only this tree, with the compared files, can be published.
+      - name: Stage the refreshed files and reject any other change
+        id: stage
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          python scripts/stage-walk-refresh.py
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+      # Uploaded before any other check, so that a later failure cannot lose the report.
       - name: Preserve the transfer report
         if: always() && (steps.transfers.outcome == 'success' || steps.transfers.outcome == 'failure')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -89,9 +97,6 @@ jobs:
       - name: Validate timetable coverage
         if: steps.refresh.outputs.changed == 'true'
         run: python scripts/check-data-freshness.py --check-built
-      - name: Stage the refreshed files and reject any other change
-        if: steps.refresh.outputs.changed == 'true'
-        run: python scripts/stage-walk-refresh.py
       - name: Test routing, data updates and GPS
         if: steps.refresh.outputs.changed == 'true'
         run: |
@@ -114,18 +119,20 @@ jobs:
             playwright-report/
           retention-days: 90
       - name: Package the tested files
-        id: package
         if: steps.refresh.outputs.changed == 'true'
+        env:
+          STAGED_TREE: ${{ steps.stage.outputs.tree }}
         run: |
           set -euo pipefail
-          # The tests must not have changed the staged files or left new ones.
-          if [ -n "$(git diff --name-only; git ls-files --others --exclude-standard)" ]; then
+          # Nothing since the comparison may have changed or staged a file, or left a new one.
+          if [ "$(git write-tree)" != "$STAGED_TREE" ] || [ -n "$(git diff --name-only; git ls-files --others --exclude-standard)" ]; then
+            echo 'Files changed after the transfer comparison:'
+            git diff --cached --name-status "$STAGED_TREE"
             git status --short
             exit 1
           fi
           git diff --cached --check
           git diff --cached --binary --full-index --no-renames > "$RUNNER_TEMP/walk-refresh.patch"
-          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
       - name: Hand the tested files to the publish job
         if: steps.refresh.outputs.changed == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -159,6 +166,26 @@ jobs:
           BASE: ${{ needs.build.outputs.base }}
           TREE: ${{ needs.build.outputs.tree }}
           EXTRACT_SHA256: ${{ needs.build.outputs.sha256 }}
+          # The same list that stage-walk-refresh.py reads from project.yaml; a test compares them.
+          ALLOWED_FILES: |-
+            data/derived/network.json
+            data/derived/routes.geojson
+            data/derived/stations.geojson
+            data/derived/stops.geojson
+            data/derived/walk-network.json
+            data/source/tallinn-walk.osm.pbf
+            data/source/walk-acquisition.json
+            delivery/dashboard-evidence.json
+            findings.md
+            index.html
+            project.yaml
+            public/data/network.json
+            public/data/project.json
+            public/data/routes.geojson
+            public/data/stations.geojson
+            public/data/stops.geojson
+            public/data/walk-network.json
+            validation/latest-report.json
         run: |
           set -euo pipefail
           if [ "$(git rev-parse HEAD)" != "$BASE" ]; then
@@ -170,15 +197,13 @@ jobs:
             echo 'The received files are not the tested ones.'
             exit 1
           fi
-          # Independent limit: even a compromised build can only change regular data files.
-          outside="$(git diff --cached --no-renames --name-only -- . \
-            ':(exclude)data/source/tallinn-walk.osm.pbf' ':(exclude)data/source/walk-acquisition.json' \
-            ':(exclude)data/derived' ':(exclude)public/data' ':(exclude)delivery/dashboard-evidence.json' \
-            ':(exclude)runs/run-*.json' ':(exclude)validation/latest-report.json' \
-            ':(exclude)project.yaml' ':(exclude)index.html' ':(exclude)findings.md')"
-          irregular="$(git diff --cached --no-renames --raw | awk '$2 != "100644"')"
-          if [ -n "$outside$irregular" ]; then
-            printf 'Refusing to publish:\n%s\n%s\n' "$outside" "$irregular"
+          # Independent limit, even for a compromised build: known regular files may be
+          # modified and one new run record added. Nothing else, old run records included.
+          changes="$(git diff --cached --no-renames --raw | awk -F '\t' '{split($1, f, " "); print f[1], f[2], f[5], $2}')"
+          record='^:000000 100644 A runs/run-[0-9]{8}-[0-9]{6}\.json$'
+          refused="$(grep -Ev "$record" <<< "$changes" | grep -vxF -f <(sed 's/^/:100644 100644 M /' <<< "$ALLOWED_FILES") || true)"
+          if [ -n "$refused" ] || [ "$(grep -Ec "$record" <<< "$changes")" != 1 ]; then
+            printf 'Refusing to publish; expected known files and one new run record:\n%s\n' "${refused:-$changes}"
             exit 1
           fi
           git config user.name 'github-actions[bot]'

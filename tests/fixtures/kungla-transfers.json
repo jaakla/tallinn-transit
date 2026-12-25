@@ -1,7 +1,7 @@
 {
-  "about": "Stops around Kungla, cut from data/derived/network.json without walking coordinates. good: commit 5307a7aa; bad: commit acbe1671, where an OSM edit blocked the Kungla platform path.",
+  "about": "Every stop with a lost or longer transfer between two builds, cut from data/derived/network.json without walking coordinates. good: commit 5307a7aa; bad: commit acbe1671, where an OSM edit blocked the Kungla platform path.",
   "good": {
-    "stops": [{"id": "1212", "name": "Volta"}, {"id": "1213", "name": "Volta"}, {"id": "1214", "name": "Kungla"}, {"id": "1215", "name": "Kungla"}, {"id": "1217", "name": "Kalamaja"}, {"id": "1218", "name": "Volta"}, {"id": "135633", "name": "Noblessneri"}],
+    "stops": [{"id": "1212", "name": "Volta"}, {"id": "1213", "name": "Volta"}, {"id": "1214", "name": "Kungla"}, {"id": "1215", "name": "Kungla"}, {"id": "1217", "name": "Kalamaja"}, {"id": "1218", "name": "Volta"}, {"id": "135633", "name": "Noblessneri"}, {"id": "1167", "name": "Niidi"}, {"id": "1173", "name": "Pelguranna"}],
     "transfers": [
       [[1, 114, 141], [3, 199, 248], [2, 242, 301], [6, 292, 364]],
       [[0, 114, 141], [3, 284, 354], [2, 342, 427], [6, 356, 445]],
@@ -9,11 +9,13 @@
       [[2, 62, 76], [0, 199, 248], [1, 284, 354], [6, 403, 503]],
       [[2, 439, 548]],
       [[2, 478, 597]],
-      [[0, 292, 364], [1, 356, 445], [3, 403, 503], [2, 462, 577]]
+      [[0, 292, 364], [1, 356, 445], [3, 403, 503], [2, 462, 577]],
+      [[8, 474, 592]],
+      [[7, 474, 592]]
     ]
   },
   "bad": {
-    "stops": [{"id": "1212", "name": "Volta"}, {"id": "1213", "name": "Volta"}, {"id": "1214", "name": "Kungla"}, {"id": "1215", "name": "Kungla"}, {"id": "1217", "name": "Kalamaja"}, {"id": "1218", "name": "Volta"}, {"id": "135633", "name": "Noblessneri"}],
+    "stops": [{"id": "1212", "name": "Volta"}, {"id": "1213", "name": "Volta"}, {"id": "1214", "name": "Kungla"}, {"id": "1215", "name": "Kungla"}, {"id": "1217", "name": "Kalamaja"}, {"id": "1218", "name": "Volta"}, {"id": "135633", "name": "Noblessneri"}, {"id": "1167", "name": "Niidi"}, {"id": "1173", "name": "Pelguranna"}],
     "transfers": [
       [[1, 114, 141], [3, 199, 248], [6, 292, 364]],
       [[0, 114, 141], [3, 284, 354], [6, 356, 445]],
@@ -21,7 +23,9 @@
       [[0, 199, 248], [1, 284, 354], [2, 381, 475], [6, 403, 503]],
       [],
       [],
-      [[0, 292, 364], [1, 356, 445], [3, 403, 503]]
+      [[0, 292, 364], [1, 356, 445], [3, 403, 503]],
+      [],
+      []
     ]
   }
 }

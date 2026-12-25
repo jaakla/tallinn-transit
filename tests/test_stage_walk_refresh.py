@@ -70,6 +70,12 @@ class StageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'did not change'):
             stager.stage(self.root)
 
+    def test_publish_job_allows_exactly_the_files_that_the_build_job_stages(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/maintenance-walk.yml').read_text())
+        step = next(s for s in workflow['jobs']['publish']['steps'] if 'ALLOWED_FILES' in s.get('env', {}))
+        tracked, _ = stager.expected_files(yaml.safe_load((ROOT / 'project.yaml').read_text()))
+        self.assertEqual(step['env']['ALLOWED_FILES'].split('\n'), sorted(tracked))
+
     def test_list_from_the_real_project_matches_the_last_manual_refresh(self):
         tracked, record = stager.expected_files(yaml.safe_load((ROOT / 'project.yaml').read_text()))
         self.assertLessEqual({

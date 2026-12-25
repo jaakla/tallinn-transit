@@ -1,7 +1,7 @@
 """Acquire the BBBike OSM extract and repin its provenance; pipeline.py builds it.
 
-The download must match the checksum that BBBike publishes, be readable and keep
-the size of the pinned road network before any project file is changed.
+The download must match the checksum that BBBike publishes, be readable and not be
+clearly smaller than the pinned extract before any project file is changed.
 When upstream still serves the pinned extract, nothing is written at all.
 GTFS feeds, GPS fixtures and maps are outside this update.
 """
@@ -27,7 +27,8 @@ RECEIPT = 'data/source/walk-acquisition.json'
 RECEIPT_HEADERS = ['Content-Type', 'ETag', 'Last-Modified', 'Content-Length']
 MAX_DOWNLOAD = 64 * 1024 * 1024
 ATTEMPTS, RETRY_SECONDS = 3, 30
-MIN_HIGHWAYS_KEPT = 0.9
+# From 24.10 to 19.12.2026 every count grew, by 0.3 % (relations) to 1.8 % (highways).
+MIN_KEPT = 0.98
 
 
 def fetch(url):
@@ -54,21 +55,32 @@ def published_md5(text):
     return sums[0]
 
 
-def count_highways(path):
-    """Decompress every block and count roads; a file cut between two blocks is still readable."""
-    class Highways(osmium.SimpleHandler):
-        count = 0
+def count_objects(path):
+    """Read the whole file; one cut between two blocks is still readable, but has fewer objects."""
+    counts = dict.fromkeys(['nodes', 'ways', 'highways', 'relations'], 0)
+
+    class Counter(osmium.SimpleHandler):
+        def node(self, _):
+            counts['nodes'] += 1
 
         def way(self, way):
-            self.count += 'highway' in way.tags
-    handler = Highways()
+            counts['ways'] += 1
+            counts['highways'] += 'highway' in way.tags
+
+        def relation(self, _):
+            counts['relations'] += 1
     try:
-        handler.apply_file(str(path))
+        Counter().apply_file(str(path))
     except RuntimeError as error:
         raise ValueError(f'OSM extract is not a readable PBF: {error}') from error
-    if not handler.count:
-        raise ValueError('OSM extract contains no highways')
-    return handler.count
+    return counts
+
+
+def check_complete(old, new):
+    """Relations come last in a PBF, so a file cut at the end loses them first."""
+    for kind, count in new.items():
+        if not count or count < old[kind] * MIN_KEPT:
+            raise ValueError(f'Incomplete OSM extract: {count} {kind}; the pinned one has {old[kind]}')
 
 
 def acquire(pinned, fetcher, sleep):
@@ -104,11 +116,9 @@ def update(root=ROOT, fetcher=fetch, now=lambda: dt.datetime.now(dt.timezone.utc
     with tempfile.TemporaryDirectory(dir=root, prefix='.walk-download-') as directory:
         download = Path(directory) / 'tallinn-walk.osm.pbf'
         download.write_bytes(body)
-        # The transfer comparison sees only walks near stops. This also covers roads elsewhere,
-        # should BBBike itself publish a partial extract with a correct checksum.
-        old, new = count_highways(root / PBF), count_highways(download)
-        if new < old * MIN_HIGHWAYS_KEPT:
-            raise ValueError(f'OSM extract has {new} highways; the pinned one has {old}')
+        # BBBike could publish a partial extract with a correct checksum, and the transfer
+        # comparison sees only walks near stops.
+        check_complete(count_objects(root / PBF), count_objects(download))
         source['access'].update(method='https', retrieved_at=retrieved)
         source['access']['file'].update(size_bytes=len(body))
         source['pin'].update(sha256='sha256:' + sha, captured_at=retrieved)

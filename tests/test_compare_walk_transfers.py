@@ -46,9 +46,11 @@ class TransferComparisonTests(unittest.TestCase):
     def test_kungla_edit_is_stopped_and_named(self):
         code, report, summary = run(KUNGLA['good'], KUNGLA['bad'])
         self.assertEqual((code, report['status']), (1, 'failed'))
-        self.assertEqual(len(report['lost']), 10)
-        self.assertTrue(all('Kungla' in (e['fromName'], e['toName']) for e in report['lost']))
-        self.assertEqual({e['toName'] for e in report['lost'] if e['fromName'] == 'Kungla'}, {'Volta', 'Kalamaja', 'Noblessneri'})
+        # All 12 transfers that the complete networks of the two commits lose, in both directions.
+        pairs = [('Niidi', 'Pelguranna', 592), ('Kungla', 'Volta', 301), ('Kungla', 'Volta', 427),
+                 ('Kungla', 'Volta', 597), ('Kungla', 'Kalamaja', 548), ('Kungla', 'Noblessneri', 577)]
+        self.assertEqual(sorted((e['fromName'], e['toName'], e['oldMetres']) for e in report['lost']),
+                         sorted(pairs + [(b, a, metres) for a, b, metres in pairs]))
         self.assertEqual([(e['fromName'], e['toName'], e['oldMetres'], e['newMetres']) for e in report['grown']],
                          [('Kungla', 'Kungla', 76, 475)] * 2)
         self.assertIn('| Kungla (1214) | Kungla (1215) | 76 m | 475 m |', summary)
@@ -103,7 +105,7 @@ class TransferComparisonTests(unittest.TestCase):
         _, first, _ = run(KUNGLA['good'], KUNGLA['bad'])
         for value in ['yes', 'true', first['changesSha256'][:12], '$(id)', '--force']:
             code, report, _ = run(KUNGLA['good'], KUNGLA['bad'], '--accept=' + value)
-            self.assertEqual((code, len(report['lost'])), (1, 10))
+            self.assertEqual((code, len(report['lost'])), (1, 12))
 
     def test_stop_names_cannot_break_the_report_table(self):
         old = network({'AB': 100})
@@ -138,12 +140,19 @@ class WorkflowTests(unittest.TestCase):
 
     def test_transfer_report_is_kept_before_any_other_check_can_fail(self):
         order = [self.index(text) for text in [
-            'pipeline.py', 'compare-walk-transfers.py', 'Preserve the transfer report',
-            '--check-built', 'stage-walk-refresh.py', 'npm test', 'npm run test:browser', 'git write-tree']]
+            'pipeline.py', 'compare-walk-transfers.py', 'stage-walk-refresh.py', 'Preserve the transfer report',
+            '--check-built', 'npm test', 'npm run test:browser', 'Package the tested files']]
         self.assertEqual(order, sorted(order))
-        self.assertEqual(order[1:3], [order[0] + 1, order[0] + 2])
+        self.assertEqual(order[:4], list(range(order[0], order[0] + 4)))
+        self.assertIn('always()', self.steps[order[3]]['if'])
         for step in self.steps:
             self.assertNotIn('continue-on-error', step)
+
+    def test_only_the_tree_staged_after_the_comparison_is_published(self):
+        tree = '${{ steps.stage.outputs.tree }}'
+        self.assertIn('stage-walk-refresh.py', next(step for step in self.steps if step.get('id') == 'stage')['run'])
+        self.assertEqual(self.build['outputs']['tree'], tree)
+        self.assertEqual(self.steps[self.index('Package the tested files')]['env']['STAGED_TREE'], tree)
 
     def test_only_the_publish_job_can_write_and_it_runs_no_project_code(self):
         self.assertEqual(self.walk['permissions'], {'contents': 'read'})

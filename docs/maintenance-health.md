@@ -125,11 +125,12 @@ walking network update → Run workflow → main**.
 
 `scripts/update-walk.py` hangib BBBike'i Tallinna OSM-i väljavõtte. Kui see on sama
 mis praegu kasutatav, lõpeb töö edukalt ja midagi ei salvestata. Uus fail peab vastama
-BBBike'i avaldatud kontrollsummale (`CHECKSUM.txt`), olema loetav ja sisaldama vähemalt
-90 % praeguse väljavõtte teedest (`highway`); muidu annab töö vea ega muuda ühtki faili.
-Mittevastavuse korral proovitakse kokku kolm korda. Pärast kontrolli
-uuendatakse PBF, `project.yaml` ja `walk-acquisition.json`, koostatakse pakett ning
-käivitatakse samad kontrollid ja testid nagu GTFS-i uuendamisel.
+BBBike'i avaldatud kontrollsummale (`CHECKSUM.txt`), olema loetav ning sisaldama vähemalt
+98 % praeguse väljavõtte punktidest, joontest, teedest (`highway`) ja relatsioonidest;
+muidu annab töö vea ega muuda ühtki faili. Kontrollsumma mittevastavuse korral
+proovitakse kokku kolm korda. Pärast kontrolli uuendatakse PBF, `project.yaml` ja
+`walk-acquisition.json`, koostatakse pakett ning käivitatakse samad
+kontrollid ja testid nagu GTFS-i uuendamisel.
 
 Koostamine ja testid töötavad ainult lugemisõigusega. Eraldi avaldamistöö saab
 kirjutamisõiguse, kuid ei käivita projekti koodi ega pakette: see kontrollib, et `main`
@@ -161,9 +162,11 @@ päevane andmeaudit vea hiljemalt siis, kui tähtaeg (40 päeva) on möödas.
     uus loend tuleb üle vaadata. Üldist „luba kõik” valikut ei ole.
 - **Kontrollsumma ei vasta.** BBBike võib uuendada `CHECKSUM.txt` faili PBF-ist tunde hiljem.
   Käivita töö järgmisel päeval uuesti.
-- **Teid on üle 10 % vähem.** BBBike'i väljavõte on tõenäoliselt poolik. Oota järgmist.
-- **Muutus ootamatu fail.** Vaata logist, mis selle tekitas. Kui see on uus väljund,
-  kirjelda see `project.yaml`-is.
+- **Väljavõte on üle 2 % väiksem.** See on tõenäoliselt poolik. Oota järgmist.
+- **Muutus ootamatu fail.** Vaata logist, mis selle tekitas. Kui see on uus väljund, lisa
+  enne töö kordamist eraldi muudatusega `main` harusse fail ise, selle kirjeldus
+  `project.yaml`-is ja kirje töövoo loendis `ALLOWED_FILES`. Uuendustöö ise uusi faile
+  peale jooksukirje ei lisa.
 - **Allalaadimine, koostamine või test ebaõnnestus.** Kõrvalda põhjus ja käivita töö uuesti.
 - **Push lükati tagasi**, sest `main` muutus töö ajal. Käivita töö uuesti; testitud
   andmeid ei ühendata ega kirjutata sundkorras üle.

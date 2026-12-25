@@ -24,16 +24,16 @@ HEADERS = {'etag': '"new"', 'last-modified': 'Sat, 09 Jan 2027 16:00:00 GMT', 'c
            'content-length': '123', 'set-cookie': 'must not be stored'}
 
 
-def extract(tags, ways=1, relation=False):
+def extract(tags, ways=1, relations=1, nodes=3):
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / 'extract.osm.pbf'
         writer = osmium.SimpleWriter(str(path))
-        for i in range(1, 4):
-            writer.add_node(osmium.osm.mutable.Node(id=i, location=(24.7 + i / 1000, 59.4)))
+        for i in range(1, nodes + 1):
+            writer.add_node(osmium.osm.mutable.Node(id=i, location=(24.7 + i / 10000, 59.4)))
         for i in range(1, ways + 1):
             writer.add_way(osmium.osm.mutable.Way(id=i, nodes=[1, 2, 3], tags=tags))
-        if relation:
-            writer.add_relation(osmium.osm.mutable.Relation(id=1, members=[('w', 1, '')], tags={'type': 'route'}))
+        for i in range(1, relations + 1):
+            writer.add_relation(osmium.osm.mutable.Relation(id=i, members=[('w', 1, '')], tags={'type': 'route'}))
         writer.close()
         return path.read_bytes()
 
@@ -134,11 +134,11 @@ class WalkUpdateTests(unittest.TestCase):
         return waits
 
     def test_extract_cut_between_blocks_is_stopped_by_the_published_checksum(self):
-        whole = extract({'highway': 'path'}, relation=True)
+        whole = extract({'highway': 'path'})
         cut = without_last_block(whole)
         path = self.root.parent / 'cut.osm.pbf'
         path.write_bytes(cut)
-        self.assertEqual(updater.count_highways(path), 1)  # Readable, with every road: only the checksum tells.
+        self.assertEqual(updater.count_objects(path), {'nodes': 3, 'ways': 1, 'highways': 1, 'relations': 0})
         waits = self.stopped('published checksum', upstream(cut, {'content-length': str(len(cut))}, whole))
         self.assertEqual(len(waits), updater.ATTEMPTS - 1)
 
@@ -165,9 +165,17 @@ class WalkUpdateTests(unittest.TestCase):
             self.assertEqual(updater.published_md5(f'{"a" * 32}{spaces}Tallinn.osm.pbf\n'), 'a' * 32)
 
     def test_partial_extract_with_a_correct_checksum_is_stopped(self):
-        (self.root / updater.PBF).write_bytes(extract({'highway': 'path'}, ways=100))
-        self.stopped('89 highways; the pinned one has 100', upstream(extract({'highway': 'path'}, ways=89), HEADERS))
-        self.assertTrue(self.update(extract({'highway': 'path'}, ways=90)))
+        full = {'nodes': 100, 'ways': 100, 'relations': 100}
+        (self.root / updater.PBF).write_bytes(extract({'highway': 'path'}, **full))
+        for kind in full:
+            for count in [97, 0] if kind != 'nodes' else [97]:
+                with self.subTest(kind=kind, count=count):
+                    partial = extract({'highway': 'path'}, **{**full, kind: count})
+                    self.stopped(f'{count} {kind}; the pinned one has 100', upstream(partial, HEADERS))
+        self.stopped('0 highways', upstream(extract({'building': 'yes'}, **full), HEADERS))
+        # Cut before the relations, as BBBike would publish it: a correct checksum does not help.
+        self.stopped('0 relations', upstream(without_last_block(extract({'highway': 'path'}, **full)), HEADERS))
+        self.assertTrue(self.update(extract({'highway': 'path'}, **{**full, 'ways': 98})))
 
     def test_network_failure_leaves_all_project_files_untouched(self):
         before = self.files()
