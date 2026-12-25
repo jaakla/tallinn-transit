@@ -117,32 +117,46 @@ class WorkflowTests(unittest.TestCase):
     def setUp(self):
         self.walk, self.gtfs = (yaml.safe_load((ROOT / f'.github/workflows/maintenance-{name}.yml').read_text())
                                 for name in ['walk', 'gtfs'])
-        self.steps = self.walk['jobs']['update']['steps']
+        self.build, self.publish = self.walk['jobs']['build'], self.walk['jobs']['publish']
+        self.steps = self.build['steps']
 
     def index(self, text):
-        return next(i for i, step in enumerate(self.steps) if text in step.get('run', ''))
+        return next(i for i, step in enumerate(self.steps) if text in step.get('run', '') or text == step['name'])
 
-    def test_jobs_that_push_to_main_wait_for_each_other_and_are_not_cancelled(self):
+    def test_workflows_that_push_to_main_wait_for_each_other(self):
         self.assertEqual(self.walk['concurrency'], self.gtfs['concurrency'])
         self.assertEqual((self.walk['concurrency']['queue'], self.walk['concurrency']['cancel-in-progress']), ('max', False))
-        for workflow in [self.walk, self.gtfs]:
-            checkout = workflow['jobs']['update']['steps'][0]
-            self.assertEqual(checkout['with']['ref'], 'main')  # A run that waited starts from the new main.
+        for job in [self.build, self.publish, self.gtfs['jobs']['update']]:
+            self.assertNotIn('concurrency', job)  # One group is held from the first checkout to the push.
+            self.assertEqual(job['steps'][0]['with']['ref'], 'main')  # A run that waited starts from the new main.
 
-    def test_nothing_is_built_or_committed_when_upstream_is_unchanged(self):
+    def test_nothing_is_built_or_published_when_upstream_is_unchanged(self):
         for step in self.steps[self.index('update-walk.py') + 1:]:
-            if 'transfer report' not in step['name']:
+            if step['name'] != 'Preserve the transfer report':
                 self.assertIn("steps.refresh.outputs.changed == 'true'", step['if'])
+        self.assertEqual(self.publish['if'], "needs.build.outputs.changed == 'true'")
 
-    def test_transfer_check_runs_after_the_build_and_before_the_commit(self):
-        check = self.index('compare-walk-transfers.py')
-        self.assertLess(self.index('pipeline.py'), check)
-        self.assertLess(check, self.index('git commit'))
-        self.assertNotIn('continue-on-error', self.steps[check])
-        self.assertNotIn('always()', self.steps[self.index('git commit')]['if'])
+    def test_transfer_report_is_kept_before_any_other_check_can_fail(self):
+        order = [self.index(text) for text in [
+            'pipeline.py', 'compare-walk-transfers.py', 'Preserve the transfer report',
+            '--check-built', 'stage-walk-refresh.py', 'npm test', 'npm run test:browser', 'git write-tree']]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(order[1:3], [order[0] + 1, order[0] + 2])
+        for step in self.steps:
+            self.assertNotIn('continue-on-error', step)
+
+    def test_only_the_publish_job_can_write_and_it_runs_no_project_code(self):
+        self.assertEqual(self.walk['permissions'], {'contents': 'read'})
+        self.assertEqual(self.build['permissions'], {'contents': 'read'})
+        self.assertIs(self.steps[0]['with']['persist-credentials'], False)
+        self.assertEqual(self.publish['needs'], 'build')
+        self.assertEqual([step['uses'].split('@')[0] for step in self.publish['steps'] if 'uses' in step],
+                         ['actions/checkout', 'actions/download-artifact'])
+        script = '\n'.join(step.get('run', '') for step in self.publish['steps'])
+        self.assertNotRegex(script, r'python|node|npm|npx|scripts/|bash |sh -c')
 
     def test_inputs_and_outputs_reach_the_shell_only_through_the_environment(self):
-        for step in self.steps:
+        for step in self.steps + self.publish['steps']:
             self.assertNotIn('${{', step.get('run', ''))
 
 

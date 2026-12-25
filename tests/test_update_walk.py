@@ -24,15 +24,46 @@ HEADERS = {'etag': '"new"', 'last-modified': 'Sat, 09 Jan 2027 16:00:00 GMT', 'c
            'content-length': '123', 'set-cookie': 'must not be stored'}
 
 
-def extract(tags):
+def extract(tags, ways=1, relation=False):
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / 'extract.osm.pbf'
         writer = osmium.SimpleWriter(str(path))
         for i in range(1, 4):
             writer.add_node(osmium.osm.mutable.Node(id=i, location=(24.7 + i / 1000, 59.4)))
-        writer.add_way(osmium.osm.mutable.Way(id=1, nodes=[1, 2, 3], tags=tags))
+        for i in range(1, ways + 1):
+            writer.add_way(osmium.osm.mutable.Way(id=i, nodes=[1, 2, 3], tags=tags))
+        if relation:
+            writer.add_relation(osmium.osm.mutable.Relation(id=1, members=[('w', 1, '')], tags={'type': 'route'}))
         writer.close()
         return path.read_bytes()
+
+
+def without_last_block(body):
+    """Cut a PBF between two blocks: length, header with type and data size, data."""
+    position, starts = 0, []
+    while position < len(body):
+        starts.append(position)
+        size = int.from_bytes(body[position:position + 4], 'big')
+        header = body[position + 4:position + 4 + size]
+        field = 2 + header[1]  # Skip the type; the data size varint follows its 0x18 tag.
+        assert header[0] == 0x0a and header[field] == 0x18
+        data = sum((byte & 0x7f) << 7 * i for i, byte in enumerate(header[field + 1:]))
+        position += 4 + size + data
+    assert position == len(body)
+    return body[:starts[-1]]
+
+
+def upstream(body, headers, *checksum_bodies):
+    """Serve an extract and, in turn, checksum files made for the given bodies (default: its own)."""
+    sums = [hashlib.md5(b).hexdigest() for b in checksum_bodies or [body]]
+
+    def fetcher(url):
+        if url == updater.URL:
+            return body, headers
+        assert url == updater.CHECKSUMS
+        value = sums.pop(0) if len(sums) > 1 else sums[0]
+        return f'{"0" * 32}  Tallinn.osm.gz\n{value} Tallinn.osm.pbf\n'.encode(), {}
+    return fetcher
 
 
 OLD, NEW = extract({'highway': 'footway'}), extract({'highway': 'path'})
@@ -59,7 +90,7 @@ class WalkUpdateTests(unittest.TestCase):
 
     def update(self, body, headers=HEADERS):
         with contextlib.redirect_stdout(io.StringIO()):
-            return updater.update(self.root, lambda url: (body, headers), lambda: NOW)
+            return updater.update(self.root, upstream(body, headers), lambda: NOW, lambda seconds: None)
 
     def test_new_extract_is_repinned_with_its_actual_hash_size_and_dates(self):
         sha = hashlib.sha256(NEW).hexdigest()
@@ -94,6 +125,50 @@ class WalkUpdateTests(unittest.TestCase):
                 self.update(body)
             self.assertEqual(self.files(), before)
 
+    def stopped(self, message, fetcher):
+        """The update must fail with this message and leave every file alone; return the waits."""
+        before, waits = self.files(), []
+        with self.assertRaisesRegex((ValueError, OSError), message), contextlib.redirect_stdout(io.StringIO()):
+            updater.update(self.root, fetcher, lambda: NOW, waits.append)
+        self.assertEqual(self.files(), before)
+        return waits
+
+    def test_extract_cut_between_blocks_is_stopped_by_the_published_checksum(self):
+        whole = extract({'highway': 'path'}, relation=True)
+        cut = without_last_block(whole)
+        path = self.root.parent / 'cut.osm.pbf'
+        path.write_bytes(cut)
+        self.assertEqual(updater.count_highways(path), 1)  # Readable, with every road: only the checksum tells.
+        waits = self.stopped('published checksum', upstream(cut, {'content-length': str(len(cut))}, whole))
+        self.assertEqual(len(waits), updater.ATTEMPTS - 1)
+
+    def test_extract_published_between_the_two_downloads_is_retried(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            sha = updater.update(self.root, upstream(NEW, HEADERS, OLD, NEW), lambda: NOW, lambda seconds: None)
+        self.assertEqual(sha, hashlib.sha256(NEW).hexdigest())
+
+    def test_missing_or_unusable_checksum_file_stops_the_update(self):
+        md5 = hashlib.md5(NEW).hexdigest()
+        for text in ['', '<html>Not found</html>', f'{md5}  Tallinn.osm.gz\n', f'{md5} other-Tallinn.osm.pbf\n',
+                     f'{md5[:-1]} Tallinn.osm.pbf\n', f'{md5} Tallinn.osm.pbf\n' * 2]:
+            with self.subTest(text=text):
+                self.stopped('no single entry', lambda url: (NEW, HEADERS) if url == updater.URL else (text.encode(), {}))
+
+        def missing(url):
+            if url == updater.CHECKSUMS:
+                raise OSError('HTTP Error 404')
+            return NEW, HEADERS
+        self.stopped('404', missing)
+
+    def test_both_checksum_line_formats_are_read(self):
+        for spaces in [' ', '  ']:
+            self.assertEqual(updater.published_md5(f'{"a" * 32}{spaces}Tallinn.osm.pbf\n'), 'a' * 32)
+
+    def test_partial_extract_with_a_correct_checksum_is_stopped(self):
+        (self.root / updater.PBF).write_bytes(extract({'highway': 'path'}, ways=100))
+        self.stopped('89 highways; the pinned one has 100', upstream(extract({'highway': 'path'}, ways=89), HEADERS))
+        self.assertTrue(self.update(extract({'highway': 'path'}, ways=90)))
+
     def test_network_failure_leaves_all_project_files_untouched(self):
         before = self.files()
         with self.assertRaises(OSError):
@@ -106,7 +181,7 @@ class WalkUpdateTests(unittest.TestCase):
                                (NEW, f'changed=true\nsha256={hashlib.sha256(NEW).hexdigest()}\n')]:
             output.write_text('')
             with mock.patch.dict(os.environ, GITHUB_OUTPUT=str(output)), contextlib.redirect_stdout(io.StringIO()):
-                updater.main(['--root', str(self.root)], lambda url: (body, HEADERS))
+                updater.main(['--root', str(self.root)], upstream(body, HEADERS))
             self.assertEqual(output.read_text(), expected)
 
 
