@@ -99,8 +99,11 @@ ja kasutajapäringutest salvestamine säilivad. Seadistus, andmete tähendus,
 ## Jalakäijate teedevõrk
 
 Allikas on [BBBike'i Tallinna OSM-i väljavõte](https://download.bbbike.org/osm/bbbike/Tallinn/),
-avaldatud 2026-12-19, salvestatud 2026-12-20. Muutmata PBF ja päringu päritolu
-asuvad `data/source/` all; sisu SHA-256 on `project.yaml` failis. OSM on ODbL 1.0.
+mida uuendatakse automaatselt iga kuu 15. kuupäeval
+([hooldusjuhend](docs/maintenance-health.md#igakuine-jalgsivõrgu-uuendamine)).
+Muutmata PBF ja päringu päritolu asuvad `data/source/` all; kasutatava väljavõtte
+avaldamise ja salvestamise aeg ning SHA-256 on `project.yaml` failis (`walk_osm`).
+OSM on ODbL 1.0.
 
 `walking.py` loeb PBF-i PyOsmiumiga, filtreerib jalakäijale keelatud teed ja
 lukustatud/läbimatud tõkked ning teisendab punktid **EPSG:3301** süsteemi.
