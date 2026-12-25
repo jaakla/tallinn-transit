@@ -107,6 +107,12 @@ class TransferComparisonTests(unittest.TestCase):
             code, report, _ = run(KUNGLA['good'], KUNGLA['bad'], '--accept=' + value)
             self.assertEqual((code, len(report['lost'])), (1, 12))
 
+    def test_malformed_code_without_changes_asks_for_a_rerun_without_a_code(self):
+        code, report, summary = run(KUNGLA['good'], KUNGLA['good'], '--accept=yes')
+        self.assertEqual((code, report['status'], report['changesSha256']), (1, 'failed', None))
+        self.assertIn('jäta väli `accept_changes` tühjaks', summary)
+        self.assertNotIn('sisesta kinnituskood', summary)  # The report has no code to enter.
+
     def test_stop_names_cannot_break_the_report_table(self):
         old = network({'AB': 100})
         old['stops'][0]['name'] = 'A|B <img src=x>\nC'

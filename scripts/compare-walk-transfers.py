@@ -98,7 +98,10 @@ def markdown(report, accept=''):
                   for e in report['grown']]
     if report['changesSha256']:
         lines += ['', f'Nende muudatuste kinnituskood: `{report["changesSha256"]}`']
-    if report['status'] == 'failed':
+    if report['status'] == 'failed' and not report['changesSha256']:
+        lines += ['', 'Andmeid ei salvestatud. Sisestatud kinnituskood on vigane, kuid kinnitamist vajavaid muudatusi ei ole. '
+                  'Käivita töövoog uuesti ja jäta väli `accept_changes` tühjaks.']
+    elif report['status'] == 'failed':
         if accept.strip():
             lines += ['', 'Sisestatud kinnituskood ei vasta sellele loendile. Vaata muudatused uuesti üle.']
         lines += ['', 'Andmeid ei salvestatud. Kui muudatus on OSM-i viga, paranda see ja oota järgmist väljavõtet. '
