@@ -9,9 +9,12 @@ on:
 permissions:
   contents: read
 
+# Shared with maintenance-walk.yml: only one job that pushes to main runs at a time.
+# "queue: max" lets up to 100 runs wait; the default cancels the older waiting run.
 concurrency:
   group: tallinn-transit-maintenance-gtfs
   cancel-in-progress: false
+  queue: max
 
 jobs:
   update:

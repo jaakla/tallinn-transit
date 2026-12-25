@@ -103,6 +103,7 @@ Töö peab ajastuse aktiveerimiseks jõudma `main` harusse. Esimese uuenduse saa
 käivitada käsitsi kohe pärast ühendamist. Kontrollide artefakt säilib 90 päeva;
 avalikku versiooni ja teavitusi kontrollib jätkuvalt päevane andmeaudit.
 OSM-i, taustakaarti, GPS-i testkoopiaid ega Workeri seadistust see töö ei uuenda.
+OSM-i jalgsivõrgul on [eraldi töövoog](#igakuine-jalgsivõrgu-uuendamine).
 
 Kohalik kontroll (muudab kohalikke GTFS-faile, ei avalda):
 
@@ -114,6 +115,78 @@ cd tallinn-transit
 npm test
 .venv/bin/python -m unittest discover -s tests -p 'test_*.py'
 npm run test:browser
+```
+
+## Igakuine jalgsivõrgu uuendamine
+
+Töövoog `.github/workflows/maintenance-walk.yml` käivitub iga kuu 15. kuupäeval
+kell 14.43 (`Europe/Tallinn`), samuti käsitsi **Actions → Tallinn transit monthly
+walking network update → Run workflow → main**.
+
+`scripts/update-walk.py` hangib BBBike'i Tallinna OSM-i väljavõtte. Kui see on sama
+mis praegu kasutatav, lõpeb töö edukalt ja midagi ei salvestata. Uus fail peab vastama
+BBBike'i avaldatud kontrollsummale (`CHECKSUM.txt`), olema loetav ning sisaldama üle
+98 % praeguse väljavõtte punktidest, joontest, teedest (`highway`) ja relatsioonidest;
+muidu annab töö vea ega muuda ühtki faili. Kontrollsumma mittevastavuse korral
+proovitakse kokku kolm korda. Pärast kontrolli uuendatakse PBF, `project.yaml` ja
+`walk-acquisition.json`, koostatakse pakett ning käivitatakse samad
+kontrollid ja testid nagu GTFS-i uuendamisel.
+
+Koostamine ja testid töötavad ainult lugemisõigusega. Eraldi avaldamistöö saab
+kirjutamisõiguse, kuid ei käivita projekti koodi ega pakette: see kontrollib, et `main`
+pole muutunud ja failid on täpselt need, mida testiti, ning alles siis salvestab need.
+Salvestatakse ainult `project.yaml`-is kirjeldatud väljundid, nende avalikud koopiad,
+päritolufailid ja üks uus jooksukirje. Muu muutunud fail peatab töö.
+
+Enne salvestamist võrdleb `scripts/compare-walk-transfers.py` uusi ümberistumisi
+`main` haru omadega. Peatused seotakse ID järgi; arvestatakse ainult peatusi, mis on
+mõlemas versioonis. Töö peatub, kui mõni ümberistumine
+
+- kadus (ka siis, kui jalgsitee pikenes üle 600 m piiri) või
+- pikenes üle 100 m **ja** üle 50 %.
+
+Aruanne on töö lehel **Summary** all ja 90 päeva artefaktis `tallinn-transit-walk-transfers`.
+
+### Kui töö ebaõnnestub
+
+Avalik rakendus töötab edasi senise jalgsivõrguga. Kui uuendus jääb tegemata, annab
+päevane andmeaudit vea hiljemalt siis, kui tähtaeg (40 päeva) on möödas.
+
+- **Ümberistumised muutusid.** Vaata aruandes loetletud kohad OSM-is üle.
+  - Kui muudatus on OSM-i viga, paranda see OSM-is, oota BBBike'i järgmist väljavõtet
+    (umbes kord nädalas) ja käivita töö uuesti ilma koodita.
+  - Kui kõik loetletud muudatused on õiged, vali **Run workflow** ja kopeeri aruande
+    kinnituskood väljale `accept_changes`. Nupp **Re-run jobs** koodi küsida ei saa.
+  - Kood on loetletud muudatuste räsi (peatuste ID-d ning vana ja uus pikkus). Kui
+    vahepeal ilmunud väljavõte või sõiduplaan muudab loendit, siis kood ei kehti ja
+    uus loend tuleb üle vaadata. Üldist „luba kõik” valikut ei ole.
+- **Kontrollsumma ei vasta.** BBBike võib uuendada `CHECKSUM.txt` faili PBF-ist tunde hiljem.
+  Käivita töö järgmisel päeval uuesti.
+- **Väljavõte on vähemalt 2 % väiksem.** See on tõenäoliselt poolik. Oota järgmist.
+- **Muutus ootamatu fail.** Vaata logist, mis selle tekitas. Kui see on uus väljund, lisa
+  enne töö kordamist eraldi muudatusega `main` harusse fail ise, selle kirjeldus
+  `project.yaml`-is ja kirje töövoo loendis `ALLOWED_FILES`. Uuendustöö ise uusi faile
+  peale jooksukirje ei lisa.
+- **Allalaadimine, koostamine või test ebaõnnestus.** Kõrvalda põhjus ja käivita töö uuesti.
+- **Push lükati tagasi**, sest `main` muutus töö ajal. Käivita töö uuesti; testitud
+  andmeid ei ühendata ega kirjutata sundkorras üle.
+- **Andmed salvestati, kuid Pagesi käivitamine ebaõnnestus.** Käivita `pages.yml` käsitsi:
+  uuendustöö kordamine ei aita, sest väljavõte on siis juba kasutusel.
+
+GTFS-i ja jalgsivõrgu tööd kasutavad ühist `concurrency` rühma. Korraga töötab üks,
+teine ootab ja alustab seejärel uuest `main` harust, seega ei tee nad kunagi push'i
+samal ajal. `queue: max` lubab oodata kuni 100 käivitusel, ülejäänud GitHub tühistab;
+vaikimisi tühistaks juba teine ootaja esimese. Ebaõnnestunud töö vabastab rühma ega takista teist tööd.
+
+Iga uuendus lisab Giti ajalukku umbes 24 MB PBF-i ja muutunud jalgsivõrgu JSON-i.
+
+Kohalik kontroll (muudab kohalikke faile, ei avalda):
+
+```sh
+cd tallinn-transit
+.venv/bin/python scripts/update-walk.py
+.venv/bin/python pipeline.py
+.venv/bin/python scripts/compare-walk-transfers.py
 ```
 
 ## Igapäevane andmete värskuse kontroll

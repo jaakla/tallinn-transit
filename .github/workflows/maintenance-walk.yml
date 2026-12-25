@@ -1,0 +1,219 @@
+name: Tallinn transit monthly walking network update
+
+on:
+  schedule:
+    # BBBike publishes on Saturday and may update CHECKSUM.txt only on Sunday morning.
+    - cron: '43 14 15 * *'
+      timezone: Europe/Tallinn
+  workflow_dispatch:
+    inputs:
+      accept_changes:
+        description: Code of the reviewed transfer changes, from the report of a stopped run. Leave empty for a normal run.
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# Shared with maintenance-gtfs.yml and held until both jobs below end: only one workflow
+# that pushes to main runs at a time, and the next one starts from the new main.
+# "queue: max" lets up to 100 runs wait; the default cancels the older waiting run.
+concurrency:
+  group: tallinn-transit-maintenance-gtfs
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  # Installs packages and runs project code, so it can only read the repository.
+  build:
+    if: github.repository == 'jaakla/tallinn-transit' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      base: ${{ steps.base.outputs.commit }}
+      changed: ${{ steps.refresh.outputs.changed }}
+      sha256: ${{ steps.refresh.outputs.sha256 }}
+      tree: ${{ steps.stage.outputs.tree }}
+    env:
+      TZ: Europe/Tallinn
+    steps:
+      - name: Check out main with pinned sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Record the commit this refresh starts from
+        id: base
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - name: Install pinned Python dependencies
+        run: python -m pip install -r requirements.lock
+      - name: Acquire and repin the OSM extract
+        id: refresh
+        run: python scripts/update-walk.py
+      # Every later step is skipped when upstream still serves the pinned extract.
+      - name: Set up Node.js
+        if: steps.refresh.outputs.changed == 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install pinned Node.js dependencies
+        if: steps.refresh.outputs.changed == 'true'
+        run: npm ci
+      - name: Build the canonical package
+        if: steps.refresh.outputs.changed == 'true'
+        run: python pipeline.py
+      - name: Stop on lost or longer transfers
+        id: transfers
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          ACCEPT_CHANGES: ${{ inputs.accept_changes }}
+        run: python scripts/compare-walk-transfers.py --accept="$ACCEPT_CHANGES" --output "$RUNNER_TEMP/walk-refresh"
+      # Directly after the comparison: only this tree, with the compared files, can be published.
+      - name: Stage the refreshed files and reject any other change
+        id: stage
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          python scripts/stage-walk-refresh.py
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+      # Uploaded before any other check, so that a later failure cannot lose the report.
+      - name: Preserve the transfer report
+        if: always() && (steps.transfers.outcome == 'success' || steps.transfers.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tallinn-transit-walk-transfers
+          path: ${{ runner.temp }}/walk-refresh/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Validate timetable coverage
+        if: steps.refresh.outputs.changed == 'true'
+        run: python scripts/check-data-freshness.py --check-built
+      - name: Test routing, data updates and GPS
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          npm test
+          python -m unittest discover -s tests -p 'test_*.py'
+      - name: Install Chromium
+        if: steps.refresh.outputs.changed == 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Test browser workflows against the new walking network
+        if: steps.refresh.outputs.changed == 'true'
+        run: npm run test:browser
+      - name: Preserve validation evidence
+        if: always() && steps.refresh.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tallinn-transit-walk-update
+          path: |
+            validation/latest-report.json
+            test-results/
+            playwright-report/
+          retention-days: 90
+      - name: Package the tested files
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          STAGED_TREE: ${{ steps.stage.outputs.tree }}
+        run: |
+          set -euo pipefail
+          # Nothing since the comparison may have changed or staged a file, or left a new one.
+          if [ "$(git write-tree)" != "$STAGED_TREE" ] || [ -n "$(git diff --name-only; git ls-files --others --exclude-standard)" ]; then
+            echo 'Files changed after the transfer comparison:'
+            git diff --cached --name-status "$STAGED_TREE"
+            git status --short
+            exit 1
+          fi
+          git diff --cached --check
+          git diff --cached --binary --full-index --no-renames > "$RUNNER_TEMP/walk-refresh.patch"
+      - name: Hand the tested files to the publish job
+        if: steps.refresh.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tallinn-transit-walk-patch
+          path: ${{ runner.temp }}/walk-refresh.patch
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that can write. It runs Git and gh, never project code or packages.
+  publish:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+      - name: Receive the tested files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tallinn-transit-walk-patch
+          path: ${{ runner.temp }}/patch
+      - name: Commit exactly the tested files
+        env:
+          BASE: ${{ needs.build.outputs.base }}
+          TREE: ${{ needs.build.outputs.tree }}
+          EXTRACT_SHA256: ${{ needs.build.outputs.sha256 }}
+          # The same list that stage-walk-refresh.py reads from project.yaml; a test compares them.
+          ALLOWED_FILES: |-
+            data/derived/network.json
+            data/derived/routes.geojson
+            data/derived/stations.geojson
+            data/derived/stops.geojson
+            data/derived/walk-network.json
+            data/source/tallinn-walk.osm.pbf
+            data/source/walk-acquisition.json
+            delivery/dashboard-evidence.json
+            findings.md
+            index.html
+            project.yaml
+            public/data/network.json
+            public/data/project.json
+            public/data/routes.geojson
+            public/data/stations.geojson
+            public/data/stops.geojson
+            public/data/walk-network.json
+            validation/latest-report.json
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse HEAD)" != "$BASE" ]; then
+            echo "main has moved since $BASE was tested; run the workflow again."
+            exit 1
+          fi
+          git apply --index "$RUNNER_TEMP/patch/walk-refresh.patch"
+          if [ "$(git write-tree)" != "$TREE" ]; then
+            echo 'The received files are not the tested ones.'
+            exit 1
+          fi
+          # Independent limit, even for a compromised build: known regular files may be
+          # modified and one new run record added. Nothing else, old run records included.
+          changes="$(git diff --cached --no-renames --raw | awk -F '\t' '{split($1, f, " "); print f[1], f[2], f[5], $2}')"
+          record='^:000000 100644 A runs/run-[0-9]{8}-[0-9]{6}\.json$'
+          refused="$(grep -Ev "$record" <<< "$changes" | grep -vxF -f <(sed 's/^/:100644 100644 M /' <<< "$ALLOWED_FILES") || true)"
+          if [ -n "$refused" ] || [ "$(grep -Ec "$record" <<< "$changes")" != 1 ]; then
+            printf 'Refusing to publish; expected known files and one new run record:\n%s\n' "${refused:-$changes}"
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update Tallinn walking network' -m "BBBike OSM extract SHA-256: $EXTRACT_SHA256"
+          # A concurrent main update rejects this push; never force or rebase tested data.
+          git push origin HEAD:main
+      - name: Dispatch Pages build and publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # GITHUB_TOKEN pushes do not trigger push workflows. Dispatch explicitly.
+        run: gh workflow run pages.yml --ref main
